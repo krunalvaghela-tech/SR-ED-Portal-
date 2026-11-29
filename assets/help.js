@@ -8,8 +8,11 @@
     var esc = h.esc, icon = h.icon;
     // Each answer lists the pages it belongs to, so the panel shows the relevant ones first.
     var FAQ = [
+      {q: "Why can’t I add records yet?", a: "Records unlock once someone from your company, a company admin or staff member, accepts the terms of use. It is done once for the whole company. Until then you can look around, read and take the Portal guide. The Terms of use page shows who accepted and when.", go: "accept", goT: "Open Terms acceptance", lock: true, on: ["accept", "terms", "overview", "evidence", "time", "project"]},
+      {q: "How do I file emails and meeting minutes?", a: "CC your company’s records address on technical emails, meeting minutes and partner reports. They arrive in the Email inbox, dated when they arrived, with a suggested project and evidence box, and you file them in one click. You can also write minutes in the portal: File a record, then choose Meeting minutes.", go: "inbox", goT: "Open the Email inbox", on: ["inbox", "evidence", "overview", "project"]},
+      {q: "How do I learn to use the portal?", a: "Take the Portal guide: short lessons on every part of the portal, from setup to filing records, weekly time, the evidence boxes, CRA review prep and the binder. Each lesson says what to upload and where it goes.", go: "portal-guide", goT: "Open the Portal guide", on: ["overview", "portal-guide"]},
       {q: "What counts as SR&ED?", a: "Work that tries to resolve a technological uncertainty through a systematic investigation: a hypothesis, tests and analysis. Routine testing, debugging and using a supplier’s technology as intended do not count.", go: "eligibility", goT: "Run the eligibility check", on: ["eligibility", "learn", "overview"]},
-      {q: "When is our claim due?", a: "18 months after your tax year ends. File it with your T2 return, 6 months after year end, to get your refund sooner. The exact dates are worked out from your year end.", go: "deadlines", goT: "See your deadlines", on: ["deadlines", "overview"]},
+      {q: "When is our claim due?", a: "18 months after your tax year ends. Filing it with your T2 return, 6 months after year end, lets CRA process both together. The exact dates are worked out from your year end.", go: "deadlines", goT: "See your deadlines", on: ["deadlines", "overview"]},
       {q: "How do I file a record?", a: "Select File a record on the Evidence page or on a project page. Describe it, choose the project and person, and attach a file if you have one. It is dated the day you file it.", go: "evidence", goT: "Open Evidence", on: ["evidence", "project", "overview"]},
       {q: "Can I change a record after filing it?", a: "No. Records are locked so the date and content can be trusted in a CRA review. If something was wrong, file a new record that corrects it.", go: "evidence", goT: "Open Evidence", on: ["evidence", "project"]},
       {q: "How do I log weekly time?", a: "Each Monday, split last week’s hours by project on the Weekly time page, then select Submit week. It takes about two minutes per person.", go: "time", goT: "Open Weekly time", on: ["time", "project"]},
@@ -17,7 +20,7 @@
       {q: "What should I write on the T661 lines?", a: "Line 242: what you could not do with existing knowledge. Line 244: what you tried and why. Line 246: what you learned, with dates and numbers. Plain language works best.", go: "projects", goT: "Open Projects", on: ["projects", "project"]},
       {q: "What is a gap alert?", a: "Something a reviewer would question: a timesheet that does not match payroll, a missing contract, a project with no recent records, or results not written up. Fix the gaps and your binder is ready.", go: "gaps", goT: "Open Gap alerts", on: ["gaps", "overview"]},
       {q: "How is claim strength scored?", a: "Each item CRA expects has a weight from 1 to 3. The score is the weight of what you have divided by the weight of everything that applies. 85% and up is strong.", go: "strength", goT: "Open Claim strength", on: ["strength"]},
-      {q: "How much could we get back?", a: "Use the estimator on What you can claim. It applies the federal and provincial rates to your costs and subtracts any grants. Your advisor confirms the final figure.", go: "claimable", goT: "Estimate your credit", on: ["claimable", "overview"]},
+      {q: "How much could we get back?", a: "Nobody can promise an amount, and this portal doesn’t. The credit illustration on What you can claim applies published rates to the costs you type. CRA decides what qualifies and what is paid, sometimes after a review. Your accountant or SR&ED advisor prepares the real figures.", go: "claimable", goT: "Estimate your credit", on: ["claimable", "overview"]},
       {q: "Do grants reduce our claim?", a: "Yes. Government grants and subsidies for the same work come off the costs you claim. Log every one in Finance and funding so the claim stays accurate.", go: "funding", goT: "Open Finance and funding", on: ["funding", "programs", "claimable"]},
       {q: "Who can see our records?", a: "Only people you invite. Company admins manage the team, staff file records and log hours, and advisors can read everything but change nothing.", go: "overview", goT: "Go to the overview", on: ["team", "overview"]},
       {q: "How do I hand the binder to my advisor?", a: "Close the open gaps, then open Export. The binder is ordered the way a reviewer reads it, with any open gaps listed on the cover.", go: "export", goT: "Open Export", on: ["export"]},
@@ -34,9 +37,11 @@
 
     function faqHtml() {
       var route = h.route, term = q.trim().toLowerCase();
+      // "Why can't I add records yet?" leads only while the portal is still locked
+      var on = function (f) { return f.lock && !(h.locked && h.locked()) ? ["accept", "terms"] : f.on; };
       var list = FAQ.filter(function (f) { return !term || (f.q + " " + f.a).toLowerCase().indexOf(term) >= 0; });
-      if (!term) list.sort(function (a, b) { return (b.on.indexOf(route) >= 0) - (a.on.indexOf(route) >= 0); });
-      var here = term ? 0 : list.filter(function (f) { return f.on.indexOf(route) >= 0; }).length;
+      if (!term) list.sort(function (a, b) { return (on(b).indexOf(route) >= 0) - (on(a).indexOf(route) >= 0); });
+      var here = term ? 0 : list.filter(function (f) { return on(f).indexOf(route) >= 0; }).length;
       if (!list.length) return '<p class="hint">No answers match. Try other words, or use Search (Ctrl or Cmd + K) to find a page.</p>';
       return list.map(function (f, i) {
         return (i === 0 && here ? '<p class="help-g">On this page</p>' : i === here && here ? '<p class="help-g">More answers</p>' : "") +
@@ -64,6 +69,7 @@
         '<div class="drawer-body stack-sm">' +
           '<label class="dt-search help-search"><span class="sr">Search help</span>' + icon("magnifying-glass") + '<input type="search" id="helpQ" placeholder="Search answers, for example deadline" value="' + esc(q) + '"></label>' +
           '<div id="helpList">' + faqHtml() + "</div>" +
+          '<div class="help-setup"><div><b>Learn the portal step by step</b><span class="small muted">The Portal guide: short lessons on what to do, what to upload and where it goes.</span></div><a class="btn small" href="#portal-guide" data-help-close>Open the guide</a></div>' +
           '<div class="help-setup"><div><b>New to the portal?</b><span class="small muted">A two-minute guided setup: year end, first project and team.</span></div><button class="btn alt small" type="button" data-act="wizard" data-help-close>Run guided setup</button></div>' +
           trainingHtml() +
         "</div></aside></div>";

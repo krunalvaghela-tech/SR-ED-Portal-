@@ -19,6 +19,12 @@ window.SRED_CONFIG = {
     portal: ""
   },
 
+  // Email-in: the domain your inbound email service receives on (for example "in.kvwebdesigninc.com").
+  // Each company's records address is records+<company>-<id>@<domain>. Empty shows "not switched on yet".
+  emailIn: {
+    domain: ""
+  },
+
   // Training links for Growth and Scale members (a booking page and a webinar
   // sign-up page, for example Calendly or Zoom). Empty links show "opens soon".
   training: {

@@ -260,7 +260,7 @@
       var legend = r.parts.map(function (p, i) {
         return '<li><span class="key seg-' + i + '" aria-hidden="true"></span><span>' + esc(p[0]) + '</span><span class="num">' + money.format(p[1]) + "</span></li>";
       }).join("");
-      return '<div class="card ink est-out" aria-live="polite"><p class="eyebrow on-ink">Estimated credits</p>' +
+      return '<div class="card ink est-out" aria-live="polite"><p class="eyebrow on-ink">Illustration, not a promise</p>' +
         '<p class="est-big num">' + money.format(r.total) + "</p>" +
         '<p class="est-sub">' + money.format(r.fed) + " federal + " + money.format(r.prov) + " " + esc(r.pv[1]) + "</p>" +
         '<div class="stackbar" aria-hidden="true">' + (bars || '<span style="flex:1;opacity:.2"></span>') + "</div>" +
@@ -269,7 +269,7 @@
         (r.grants ? '<li><span></span><span>Less grants and subsidies</span><span class="num">−' + money.format(r.grants) + "</span></li>" : "") +
         "</ul>" +
         '<p class="est-note">' + (s.ccpc === "yes" ? "About " + money.format(r.refund) + " of the federal credit could come back as cash, even with no tax owing." : "Non-CCPC federal credits are usually used against tax owing, not refunded.") +
-        " Provincial: " + esc(r.pv[3]) + ".</p></div>";
+        " Provincial: " + esc(r.pv[3]) + ". CRA decides the final amount.</p></div>";
     }
     function num(id, label, val, hint) {
       return '<div class="field"><label for="' + id + '">' + label + '</label><div class="money-in"><span aria-hidden="true">$</span><input id="' + id + '" type="number" min="0" step="1000" inputmode="numeric" value="' + (Number(val) || 0) + '" data-g="est" data-k="' + id.slice(4) + '" data-fk="' + id + '"></div>' + (hint ? '<p class="hint">' + hint + "</p>" : "") + "</div>";
@@ -283,11 +283,12 @@
       }).join("");
       var provOpts = PROVINCES.map(function (p) { return '<option value="' + p[0] + '"' + (s.prov === p[0] ? " selected" : "") + ">" + esc(p[1]) + (p[2] ? " (" + Math.round(p[2] * 1000) / 10 + "%)" : "") + "</option>"; }).join("");
       return '<section class="stack" aria-labelledby="h-main">' +
-        head("What you can claim", '<span class="soft">Six kinds of cost.</span> Here is what each one is worth.',
+        head("What you can claim", '<span class="soft">Six kinds of cost.</span> Here is how each one is counted.',
           "SR&amp;ED pays back part of what you spend on eligible work: wages, materials, overhead, contracts, research payments and, again, equipment. Each has its own rule.") +
         '<div class="cats">' + cats + "</div>" +
-        (!allows("estimator") ? upsell("Estimate your credit", "See what your claim could be worth, with federal and provincial rates and grants taken off. The credit estimator is part of Growth and Scale.") :
-        '<div class="stack-sm"><h2>Estimate your credit</h2><p class="lead">Put in this tax year’s SR&amp;ED spending. The numbers update as you type and stay on this device only.</p></div>' +
+        (!allows("estimator") ? upsell("Credit illustration", "Try the arithmetic on your own costs, with federal and provincial rates and grants taken off. It is an illustration, not a promise. Included in Growth and Scale.") :
+        '<div class="stack-sm"><h2>Credit illustration</h2><p class="lead">Put in this tax year’s SR&amp;ED spending to see how the published rates apply. The numbers update as you type and stay on this device only.</p></div>' +
+        '<div class="notice"><b>An illustration, not a promise.</b> This is arithmetic on the numbers you type. CRA decides what qualifies and what is paid, often after a review, and the result can be lower or nothing. Your accountant or SR&amp;ED advisor prepares the real figures. <a href="#terms">Terms of use</a></div>' +
         '<div class="est">' +
           '<div class="card stack-sm est-in"><div class="fields">' +
             num("est-labour", "SR&amp;ED wages", s.labour, "Only the share of time spent on SR&amp;ED.") +
@@ -306,7 +307,7 @@
           '</div><div class="row"><button class="btn alt small" type="button" data-g="est-reset" data-fk="g-est-reset">Reset to sample numbers</button></div></div>' +
           '<div id="est-out">' + estOut(s) + "</div>" +
         "</div>") +
-        '<div class="card stack-sm"><h2>Rates across Canada</h2><div class="table-wrap"><table style="min-width:520px"><thead><tr><th>Where</th><th>Credit rate</th><th>Refundable?</th></tr></thead><tbody>' +
+        '<div class="card stack-sm"><h2>Rates across Canada</h2><div class="table-wrap"><table><thead><tr><th>Where</th><th>Credit rate</th><th>Refundable?</th></tr></thead><tbody>' +
           "<tr><td>Federal</td><td>Up to 35% (CCPC) / 15% (other corporations)</td><td>Refundable for eligible CCPCs</td></tr>" +
           "<tr><td>British Columbia</td><td>10%</td><td>Generally non-refundable</td></tr>" +
           "<tr><td>Alberta</td><td>8% to 20% where it applies</td><td>Refundable grant</td></tr>" +
@@ -421,7 +422,7 @@
           "<li>One project can get grant support and include SR&amp;ED work.</li>" +
           "<li>Government assistance, such as an IRAP or Mitacs contribution, comes off the costs you claim for SR&amp;ED.</li>" +
           "<li>Provincial R&amp;D credits also count as assistance against the federal claim.</li>" +
-          '<li>Log every grant, subsidy and contribution in <a href="#funding">Finance and funding</a>. The estimator picks it up.</li></ul></div>' +
+          '<li>Log every grant, subsidy and contribution in <a href="#funding">Finance and funding</a>. The credit illustration picks it up.</li></ul></div>' +
         NOTE + "</section>";
     }
 
@@ -457,7 +458,7 @@
           "<p>The Income Tax Act (subsection 248(1)) defines it as a systematic investigation or search, in a field of science or technology, by experiment or analysis. It covers three kinds of work:</p>" +
           '<div class="trio"><div><b>Basic research</b><p class="small muted">Advancing scientific knowledge with no specific practical use in view.</p></div><div><b>Applied research</b><p class="small muted">Advancing scientific knowledge with a specific practical use in view.</p></div><div><b>Experimental development</b><p class="small muted">Achieving a technological advancement to create new, or improve existing, materials, devices, products or processes, including small improvements.</p></div></div>' +
           "<p>Support work also counts when it is needed for, and directly supports, that work in Canada: engineering, design, operations research, mathematical analysis, computer programming, data collection, testing and psychological research.</p>" +
-          "<p><b>What it is worth.</b> Investment tax credits, plus an immediate deduction of eligible spending. CCPCs get up to 35% federally; large and non-CCPC corporations get 15%. Most provinces add their own credit. In Manitoba it is 15%, half of it refundable.</p>") +
+          "<p><b>How it is calculated.</b> Investment tax credits, plus an immediate deduction of eligible spending. CCPCs get up to 35% federally; large and non-CCPC corporations get 15%. Most provinces add their own credit. In Manitoba it is 15%, half of it refundable.</p>") +
         sec("g-tests", "The five tests", '<ol class="qs">' + tests + '</ol><p><a class="btn alt small" href="#eligibility">Run the eligibility check</a></p>') +
         sec("g-method", "The method",
           "<p>The work must be done by qualified people and follow a systematic investigation. In practice it is a loop:</p>" +
@@ -483,9 +484,9 @@
     /* ---------- membership ---------- */
     var PLANS = [
       {id: "starter", t: "Starter", m: 79, y: 790, who: "A small team with its first SR&ED project.",
-       f: ["1 company, up to 5 people", "3 active projects", "Evidence locker, 5 GB", "Weekly time and gap alerts", "Eligibility check, SR&ED guide and help answers"], no: ["Credit estimator and binder export", "Other funding programs and application guides", "Live training and onboarding"]},
+       f: ["1 company, up to 5 people", "3 active projects", "Evidence locker, 5 GB", "Weekly time and gap alerts", "Eligibility check, SR&ED guide and help answers"], no: ["Credit illustration and binder export", "Other funding programs and application guides", "Live training and onboarding"]},
       {id: "growth", t: "Growth", m: 199, y: 1990, best: true, who: "Companies claiming every year.",
-       f: ["Up to 25 people", "Unlimited projects", "Evidence locker, 50 GB", "Other funding: eligibility and how to apply", "Onboarding session and monthly SR&ED training", "Credit estimator and binder export", "1 free advisor seat (view only)", "Email support"]},
+       f: ["Up to 25 people", "Unlimited projects", "Evidence locker, 50 GB", "Other funding: eligibility and how to apply", "Onboarding session and monthly SR&ED training", "Credit illustration and binder export", "1 free advisor seat (view only)", "Email support"]},
       {id: "scale", t: "Scale", m: 449, y: 4490, who: "Larger R&D teams and groups of companies.",
        f: ["Unlimited people", "Up to 3 related companies", "Evidence locker, 1 TB", "Other funding: eligibility and how to apply", "Team training, claim walkthrough and funding coaching", "Audit log export", "Priority support"]}
     ];
@@ -574,6 +575,7 @@
           (h.nearLimits().length && planId() !== "scale" && planId() !== "partner" ? '<p class="use-nudge">' + icon("arrow-right") + "You are close to your " + limits().label + " limits. " + (planId() === "starter" ? "Growth gives you 50 GB, 25 people and unlimited projects." : "Scale gives you 1 TB, unlimited people and up to 3 related companies.") + "</p>" : "") + "</div>" : "") +
         '<div class="plans">' + cards + "</div>" +
         promisesHtml() +
+        '<p class="hint plans-terms">Plans pay for the records portal and its support. They don’t buy a credit, a refund or any review outcome. Every plan, including the free trial, starts with your company accepting the <a href="#terms">terms of use</a>. Records unlock once it does.</p>' +
         '<div class="card stack-sm"><div class="row between"><h2>For accountants and SR&amp;ED advisors</h2><span class="stamp">$49 per client company / month</span></div>' +
           "<p>Manage every client’s binder from one sign-in, with read-only access to records, the audit log and binder exports. Volume pricing from 20 clients. Contact KV WebDesign to set it up.</p></div>" +
         '<div class="card stack-sm"><h2>Questions about billing</h2><ul class="plain">' +
@@ -656,7 +658,7 @@
 
     return {
       nav: [["eligibility", "09", "Eligibility check"], ["claimable", "10", "What you can claim"], ["programs", "11", "Other funding"], ["learn", "12", "SR&ED guide"], ["plans", "13", "Membership"]],
-      icons: {eligibility: "seal-check", claimable: "calculator", programs: "hand-coins", learn: "graduation-cap", plans: "credit-card"},
+      icons: {eligibility: "list-checks", claimable: "calculator", programs: "hand-coins", learn: "book-open-text", plans: "credit-card"},
       groups: {eligibility: "Plan and learn", plans: "Account"},
       views: {eligibility: vEligibility, claimable: vClaimable, programs: vPrograms, learn: vLearn, plans: vPlans},
       overviewCard: overviewCard,

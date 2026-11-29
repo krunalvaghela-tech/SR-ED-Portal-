@@ -87,6 +87,9 @@
           results:"Chamber tests 1 to 4 complete. Fit error 3.1 °C; refit with door-seal data planned."}
       ],
       evidence: [
+        {id:"e0a", date:"2026-02-03", title:"Search of existing mesh protocols against the power target", type:"Prior-art search", project:"p1", person:"jordan", source:"Upload", file:"mesh-prior-art.pdf"},
+        {id:"e0b", date:"2026-03-10", title:"Cold-start project plan v1", type:"Project plan", project:"p3", person:"jordan", source:"Upload", file:"cold-start-plan.pdf"},
+        {id:"e0c", date:"2026-03-18", title:"Chamber test plan, runs 1 to 4", type:"Test plan", project:"p3", person:"sam", source:"Upload", file:"chamber-test-plan.pdf"},
         {id:"e1", date:"2026-02-12", title:"Mesh slot schedule design notes", type:"Lab notes", project:"p1", person:"jordan", source:"Upload", file:"slot-schedule-notes.pdf"},
         {id:"e2", date:"2026-03-04", title:"Kickoff meeting minutes, mesh project", type:"Meeting minutes", project:"p1", person:"alex", source:"Email-in"},
         {id:"e3", date:"2026-03-21", title:"Cold chamber setup photos", type:"Photo", project:"p3", person:"sam", source:"Photo capture", file:"chamber-setup-photos.jpg"},
@@ -232,6 +235,7 @@
 
   var ICON_CHEV = '<svg class="chev" viewBox="0 0 20 20" aria-hidden="true"><path d="M7 4l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   var ICON_LOCK = '<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="7" width="10" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>';
+  function recStamp(d) { return '<span class="stamp lock" title="Dated when filed. The date can\u2019t be changed">' + ICON_LOCK + longDate(d) + "</span>"; }
 
   function sevPill(s) {
     return s === "high" ? '<span class="pill crit">Fix first</span>' : '<span class="pill warn">Fix soon</span>';
@@ -322,118 +326,143 @@
       }).join("") + "</ol></div>";
   }
 
+  // Evidence trail: every record on its date, one lane per project. A project that has gone
+  // longer than the alert level without a record shows a dashed break up to today.
+  function trailHtml() {
+    var mw = trailWidth(), compact = mw < 560;   // phones show six months; tablets get a narrower full-year chart
+    var ys = yearStart(), end = addDays(yearEnd(), 1), start = ys;
+    if (compact) { var s6 = addMonthsCRA(TODAY.slice(0, 8) + "01", -5); if (s6 > start) start = s6; }
+    var W = compact ? 340 : mw < 900 ? 720 : 960, padL = compact ? 4 : 16, padR = compact ? 8 : 24, top = 40, lane = 72, bottom = 32;
+    var projs = state.projects, H = top + lane * Math.max(projs.length, 1) + bottom;
+    var t0 = Date.parse(start), t1 = Date.parse(end);
+    var X = function (d) { var t = Math.min(Math.max(Date.parse(d), t0), t1); return padL + (t - t0) / (t1 - t0) * (W - padL - padR); };
+    var out = "", m0 = start.slice(0, 8) + "01";
+    for (var i = 0; i < 14; i++) {
+      var ms = addMonthsCRA(m0, i); if (ms >= end) break;
+      var mn = addMonthsCRA(m0, i + 1);
+      var xa = X(ms < start ? start : ms), xb = X(mn > end ? end : mn);
+      out += '<line class="tr-grid" x1="' + xa.toFixed(1) + '" x2="' + xa.toFixed(1) + '" y1="' + (top - 8) + '" y2="' + (H - bottom) + '"/>';
+      if (xb - xa > 18) out += '<text class="tr-m" x="' + ((xa + xb) / 2).toFixed(1) + '" y="' + (H - 10) + '" text-anchor="middle">' + MONTHS[Number(ms.slice(5, 7)) - 1] + "</text>";
+    }
+    var inYear = TODAY >= start && TODAY < end, tx = X(TODAY);
+    if (inYear) {
+      out += '<line class="tr-today" x1="' + tx.toFixed(1) + '" x2="' + tx.toFixed(1) + '" y1="' + (top - 12) + '" y2="' + (H - bottom) + '"/>' +
+        '<text class="tr-today-l" x="' + tx.toFixed(1) + '" y="' + (top - 20) + '" text-anchor="middle">Today</text>';
+    }
+    projs.forEach(function (pr, idx) {
+      var y0 = top + idx * lane, ly = y0 + 46;
+      var all = state.evidence.filter(function (e) { return e.project === pr.id; }).sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : 0; });
+      var vis = all.filter(function (e) { return e.date >= start && e.date < end; });
+      out += '<g><text class="tr-name" x="' + padL + '" y="' + (y0 + 20) + '">' + esc(pr.name) + "</text>" +
+        '<line class="tr-rail" x1="' + padL + '" x2="' + (inYear ? tx : W - padR).toFixed(1) + '" y1="' + ly + '" y2="' + ly + '"/>';
+      if (!all.length) {
+        out += '<text class="tr-empty" x="' + (padL + 4) + '" y="' + (ly - 8) + '">No records yet</text>';
+      } else {
+        var last = all[all.length - 1].date, d = days(last, TODAY);
+        var x0 = all[0].date < start ? padL : X(all[0].date), x1 = X(last);
+        if (x1 > x0) out += '<path class="tr-path" pathLength="1" style="animation-delay:' + (idx * 90) + 'ms" d="M' + x0.toFixed(1) + " " + ly + "H" + x1.toFixed(1) + '"/>';
+        if (inYear && (pr.status || "Active") === "Active" && d > state.threshold) {
+          out += '<path class="tr-gap" d="M' + (x1 + 6).toFixed(1) + " " + ly + "H" + tx.toFixed(1) + '"/>' +
+            '<text class="tr-gap-l" x="' + ((x1 + tx) / 2).toFixed(1) + '" y="' + (compact ? ly + 18 : ly - 12) + '" text-anchor="middle">' + d + " days, no record</text>";
+        } else if (inYear && d > 0) {
+          out += '<path class="tr-tail" d="M' + (x1 + 6).toFixed(1) + " " + ly + "H" + tx.toFixed(1) + '"/>';
+        }
+        vis.forEach(function (e) {
+          var xd = X(e.date);
+          out += '<circle class="tr-rec" style="animation-delay:' + Math.round(200 + idx * 90 + (xd - padL) / (W - padL - padR) * 700) + 'ms" data-act="rec" data-id="' + esc(e.id) + '" cx="' + xd.toFixed(1) + '" cy="' + ly + '" r="4.5"><title>' + esc(longDate(e.date) + ": " + e.title) + "</title></circle>";
+        });
+      }
+      out += "</g>";
+    });
+    var aria = "Evidence trail. " + projs.map(function (pr) {
+      var l = lastEvidence(pr.id), n = state.evidence.filter(function (e) { return e.project === pr.id; }).length;
+      return pr.name + ": " + plural(n, "record", "records") + (l ? ", last on " + longDate(l) : "");
+    }).join(". ");
+    return (compact ? '<p class="hint">Showing the last six months. Open on a wider screen for the whole tax year.</p>' : "") +
+      '<div class="tr-wrap"><svg class="trail' + (compact ? " compact" : "") + '" viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="' + esc(aria) + '">' + out + "</svg></div>";
+  }
+
   function vOverview() {
     var g = gaps(), c = completion(), first = g[0];
     var high = g.filter(function (x) { return x.sev === "high"; }).length;
     var due = claimDue(), left = days(TODAY, due);
-    var est = GUIDE && GUIDE.estimate ? GUIDE.estimate() : null;
+    var monthN = state.evidence.filter(function (e) { return e.date.slice(0, 7) === TODAY.slice(0, 7); }).length;
     var sc = CLAIM ? CLAIM.score() : null, strength = sc ? sc.pct : null;
     var heroH1 = g.length ?
-      '<span class="soft">' + plural(g.length, "gap", "gaps") + " to close.</span> Then your " + YEAR + ' binder is <span class="hot">ready</span>.' :
-      '<span class="soft">Nothing missing.</span> Your ' + YEAR + ' binder is <span class="hot">ready</span>.';
+      '<span class="soft">' + plural(g.length, "gap", "gaps") + " to close.</span> Then your " + YEAR + " binder is ready." :
+      '<span class="soft">Nothing missing.</span> Your ' + YEAR + " binder is ready.";
     var cta = first ?
       '<a class="btn" href="#' + first.go + '">Fix the first gap <span class="arr" aria-hidden="true">&rarr;</span></a>' :
       '<a class="btn" href="#export">Export the binder <span class="arr" aria-hidden="true">&rarr;</span></a>';
     var tabs = '<nav class="ptabs" aria-label="Overview sections">' + [["overview", "Overview"], ["projects", "Projects"], ["deadlines", "Deadlines"], ["strength", "Claim strength"]].map(function (t) {
       return '<a class="ptab' + (t[0] === "overview" ? " on" : "") + '" href="#' + t[0] + '"' + (t[0] === "overview" ? ' aria-current="page"' : "") + ">" + t[1] + "</a>"; }).join("") + "</nav>";
 
-    // figure cards
-    var mini = function (href, ic, label, value, sub) {
-      var vv = String(value).replace(/^(\$?[\d,]+%?)/, '<span data-count>$1</span>');
-      return '<a class="mini" href="#' + href + '"><span class="mini-ico">' + icon(ic) + '</span><span class="mini-v num">' + vv + '</span><span class="mini-l">' + label + '</span><span class="mini-s">' + sub + "</span></a>";
+    // the four figures, as one strip
+    var cell = function (href, label, value, sub, cls) {
+      return '<a class="st" href="#' + href + '"><span class="st-l">' + label + '</span><span class="st-v num' + (cls ? " " + cls : "") + '">' + value + '</span><span class="st-s">' + sub + "</span></a>";
     };
-    var minis = '<div class="minis">' +
-      (est == null && GUIDE && !GUIDE.allows("estimator") ? mini("plans", "lock-simple", "Estimated credit", "Growth", "Unlock the credit estimator") :
-        mini("claimable", "calculator", "Estimated credit", est == null ? "–" : money.format(est), "Federal plus provincial")) +
-      mini("strength", "gauge", "Claim strength", strength == null ? "–" : strength + "%", strength >= 85 ? "Strong" : strength >= 65 ? "Fair" : "At risk") +
-      mini("deadlines", "calendar-blank", "Claim due", left >= 0 ? left + "<small> days</small>" : "Passed", longDate(due)) +
-      mini("gaps", "warning-circle", "Open gaps", String(g.length), high + " to fix first") +
-      "</div>";
+    var strip = '<section class="card st-strip" aria-label="Claim figures">' +
+      cell("evidence", "Records filed", String(state.evidence.length), monthN + " this month, " + plural(state.projects.length, "project", "projects")) +
+      cell("strength", "Claim strength", strength == null ? "&ndash;" : strength + "%", strength == null ? "Not scored yet" : strength >= 85 ? "Records largely complete" : strength >= 65 ? "Some records missing" : "Many records missing") +
+      cell("deadlines", "Claim due", left >= 0 ? left + "<small> days</small>" : "Passed", longDate(due)) +
+      cell("gaps", "Open gaps", String(g.length), high + " to fix first, " + (g.length - high) + " soon", g.length ? "warn" : "") +
+      "</section>";
 
-    // line chart: records filed per month of the tax year
-    var ys = yearStart(), months = [];
-    for (var m = 0; m < 12; m++) months.push(addMonthsCRA(ys.slice(0, 8) + "01", m).slice(0, 7));
-    var monthly = months.map(function (mm) { return state.evidence.filter(function (e) { return e.date.slice(0, 7) === mm; }).length; });
-    var run = 0, counts = monthly.map(function (v) { run += v; return run; });   // running total reads as a steady trail
-    var nowIdx = months.indexOf(TODAY.slice(0, 7)); if (nowIdx < 0) nowIdx = TODAY > months[11] ? 11 : -1;
-    var W = 420, H = 230, P = 20, top = 20, maxC = Math.max.apply(null, counts.concat([2]));
-    var x = function (i) { return P + i * (W - 2 * P) / 11; }, y = function (v) { return H - 28 - v / maxC * (H - 28 - top); };
-    var upto = nowIdx < 0 ? -1 : nowIdx, pts = counts.slice(0, upto + 1).map(function (v, i) { return [x(i), y(v)]; });
-    var path = smoothPath(pts), area = pts.length ? path + " L" + x(upto).toFixed(1) + " " + (H - 28) + " L" + x(0).toFixed(1) + " " + (H - 28) + " Z" : "";
-    var peak = Math.max(0, upto);
-    var grid = [0.5, 1].map(function (f) { return '<line class="lc-grid" x1="' + P + '" x2="' + (W - P) + '" y1="' + y(maxC * f).toFixed(1) + '" y2="' + y(maxC * f).toFixed(1) + '"/>'; }).join("");
-    var dots = pts.map(function (p, i) { return '<circle style="animation-delay:' + (0.25 + i * 0.08).toFixed(2) + 's" class="lc-dot' + (i === peak ? " peak" : "") + '" cx="' + p[0].toFixed(1) + '" cy="' + p[1].toFixed(1) + '" r="' + (i === peak ? 5 : 3) + '"><title>' + MONTHS[Number(months[i].slice(5)) - 1] + ": " + monthly[i] + " filed, " + counts[i] + " in total</title></circle>"; }).join("");
-    var labels = months.map(function (mm, i) { return '<text class="lc-x" x="' + x(i).toFixed(1) + '" y="' + (H - 8) + '" text-anchor="middle">' + MONTHS[Number(mm.slice(5)) - 1] + "</text>"; }).join("");
-    var tip = "";
-    if (pts.length) {
-      var px = x(peak), py = y(counts[peak]), tw = 84, th = 36;
-      var tx = Math.min(W - P - tw, Math.max(4, px - tw / 2)), ty = py - th - 10;
-      if (ty < 4) { ty = py + 12; tx = Math.max(4, px - tw - 10); }
-      tip = '<g class="lc-tip"><line x1="' + px.toFixed(1) + '" x2="' + px.toFixed(1) + '" y1="' + (py + 6).toFixed(1) + '" y2="' + (H - 28) + '"/>' +
-        '<rect x="' + tx.toFixed(1) + '" y="' + ty.toFixed(1) + '" width="' + tw + '" height="' + th + '" rx="8"/>' +
-        '<text x="' + (tx + tw / 2).toFixed(1) + '" y="' + (ty + 16).toFixed(1) + '" text-anchor="middle" class="lc-tv">' + counts[peak] + '</text>' +
-        '<text x="' + (tx + tw / 2).toFixed(1) + '" y="' + (ty + 29).toFixed(1) + '" text-anchor="middle" class="lc-tl">in total</text></g>';
-    }
-    var lineCard = '<div class="card ov-card"><div class="row between"><h2>Records filed</h2><span class="stamp">' + plural(run, "record", "records") + " this tax year</span></div>" +
-      '<svg class="lc" viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="Running total of records filed: ' + months.map(function (mm, i) { return MONTHS[Number(mm.slice(5)) - 1] + " " + counts[i]; }).join(", ") + '">' +
-      grid + (area ? '<path class="lc-area" d="' + area + '"/><path class="lc-line" pathLength="1" d="' + path + '"/>' : "") + tip + dots + labels + "</svg></div>";
+    // the main chart
+    var trailCard = '<section class="card tr-card" aria-labelledby="h-trail"><div class="row between"><div class="stack-xs"><h2 id="h-trail">Evidence trail</h2>' +
+      '<p class="hint">Every record on its date. A steady trail shows the work was written down as it happened.</p></div>' +
+      '<div class="tr-legend"><span><svg viewBox="0 0 24 12" aria-hidden="true"><line x1="0" x2="24" y1="6" y2="6" class="tr-path"/><circle cx="12" cy="6" r="4" class="tr-rec"/></svg>Record</span>' +
+      '<span><svg viewBox="0 0 24 12" aria-hidden="true"><line x1="0" x2="24" y1="6" y2="6" class="tr-gap"/></svg>Over ' + state.threshold + " days without a record</span></div></div>" +
+      trailHtml() + "</section>";
 
-    // claim strength by category
+    // needs attention
+    var needs = g.slice(0, 4).map(function (x) {
+      return '<li><span class="bdot' + (x.sev === "high" ? " hi" : "") + '" aria-hidden="true"></span><div><b>' + esc(x.title) + '</b><span class="small muted">' + esc(x.detail) + '</span></div><a class="btn alt small" href="#' + x.go + '"' + (x.open ? ' data-open="' + x.open + '"' : "") + ">" + esc(x.label) + "</a></li>";
+    }).join("");
+    var needsCard = '<div class="card ov-card"><div class="row between"><h2>Needs attention</h2><a class="link-sm" href="#gaps">All gaps</a></div>' + (needs ? '<ul class="needs">' + needs + "</ul>" : '<p class="flash">All checks pass. <a href="#export">Export the binder</a></p>') + "</div>";
+
+    // claim strength by category: a ranked list with thin bars
     var pb = sc ? sc.cats.filter(function (k) { return k.pct != null; }).map(function (k) {
       return '<li><div class="pb-h"><span>' + esc(k.c.t) + '</span><span class="num">' + k.pct + '%</span></div><span class="pb-t" aria-hidden="true"><span style="width:' + k.pct + '%"></span></span></li>';
     }).join("") : "";
     var strengthCard = '<div class="card ov-card"><div class="row between"><h2>Claim strength</h2><a class="link-sm" href="#strength">Details</a></div><ul class="pbars">' + pb + "</ul></div>";
 
-    // project cards
+    // projects
     var pcards = state.projects.map(function (pr) {
       var s = projectStats(pr);
-      return '<a class="pcard" href="#project/' + pr.id + '"><div class="row between"><span class="mini-ico sm">' + icon("flask") + '</span><span class="small muted">' + plural(s.recs.length, "record", "records") + "</span></div>" +
-        "<b>" + esc(pr.name) + '</b><span class="small muted">T661 lines ' + s.lines + "/3 · " + fmt(s.hrs) + " h this week</span>" +
+      return '<a class="pcard" href="#project/' + pr.id + '"><b>' + esc(pr.name) + '</b><span class="small muted">' + plural(s.recs.length, "record", "records") + " · T661 lines " + s.lines + "/3 · " + fmt(s.hrs) + " h this week</span>" +
         '<span class="tags"><span class="tag' + (pr.status === "Active" ? "" : " quiet") + '">' + esc(pr.status || "Active") + "</span>" + (s.lines === 3 ? '<span class="tag">Written up</span>' : '<span class="tag quiet">Write-up due</span>') + "</span>" +
         '<span class="pcard-f small muted">' + (s.last ? "Last record " + longDate(s.last) : "No records yet") + "</span></a>";
     }).join("");
     var projectsCard = '<div class="card ov-card"><div class="row between"><h2>Projects</h2><a class="link-sm" href="#projects">All projects</a></div>' +
       (pcards ? '<div class="pcards">' + pcards + "</div>" : '<div class="empty"><p class="hint">No projects yet.</p><button class="btn alt small" type="button" data-act="wizard">Add your first project</button></div>') + "</div>";
 
-    // hours by project: rounded bars
+    // hours by project: a list with thin bars, the largest one in full ink
     var hrs = state.projects.map(function (pr) { return [pr.name, state.people.reduce(function (s, p) { return s + (Number((state.hours[p.id] || {})[pr.id]) || 0); }, 0)]; });
-    hrs.push(["Other work", state.people.reduce(function (s, p) { return s + (Number((state.hours[p.id] || {}).other) || 0); }, 0)]);
-    var hmax = Math.max.apply(null, hrs.map(function (r) { return r[1]; }).concat([1])), top1 = hrs.reduce(function (b, r, i) { return r[1] > hrs[b][1] ? i : b; }, 0);
-    var vb = '<div class="vbars" role="img" aria-label="Hours this week: ' + hrs.map(function (r) { return esc(r[0]) + " " + fmt(r[1]); }).join(", ") + '">' + hrs.map(function (r, i) {
-      return '<div class="vb' + (i === top1 ? " vb-hi" : "") + (i === hrs.length - 1 ? " other" : "") + '" title="' + esc(r[0]) + ": " + fmt(r[1]) + ' h"><span class="vb-v num">' + fmt(r[1]) + '</span><span class="vb-bar" style="height:' + Math.max(4, r[1] / hmax * 100).toFixed(0) + '%"></span><span class="vb-l">' + esc(i === hrs.length - 1 ? "Other" : initials(r[0])) + "</span></div>";
-    }).join("") + "</div>";
-    var hoursCard = '<div class="card ov-card"><div class="row between"><h2>Hours this week</h2><a class="link-sm" href="#time">Timesheets</a></div><p class="hint">Week of ' + longDate(WEEK_OF) + ". Timesheets " + c.pct + "% complete over 8 weeks.</p>" + vb + "</div>";
+    hrs.push(["Non-R&D work", state.people.reduce(function (s, p) { return s + (Number((state.hours[p.id] || {}).other) || 0); }, 0)]);
+    var hmax = Math.max.apply(null, hrs.map(function (r) { return r[1]; }).concat([1]));
+    var top1 = hrs.slice(0, -1).reduce(function (b, r, i) { return r[1] > hrs[b][1] ? i : b; }, 0);
+    var hb = '<ul class="hbars">' + hrs.map(function (r, i) {
+      return '<li class="' + (i === top1 ? "hb-top" : i === hrs.length - 1 ? "other" : "") + '"><span class="hb-n" title="' + esc(r[0]) + '">' + esc(r[0]) + '</span><span class="hb-t" aria-hidden="true"><span style="width:' + Math.max(2, r[1] / hmax * 100).toFixed(0) + '%"></span></span><span class="hb-v num">' + fmt(r[1]) + " h</span></li>";
+    }).join("") + "</ul>";
+    var hoursCard = '<div class="card ov-card"><div class="row between"><h2>Hours this week</h2><a class="link-sm" href="#time">Timesheets</a></div><p class="hint">Week of ' + longDate(WEEK_OF) + ". Timesheets " + c.pct + "% complete over 8 weeks.</p>" + hb + "</div>";
 
-    // recent records table and activity
-    var recent = state.evidence.slice().sort(function (a, b) { return a.date < b.date ? 1 : -1; });
-    var rows = recent.slice(0, 5).map(function (e) {
-      var pn = person(e.person).name;
-      return '<tr><td><button class="rec-link" type="button" data-act="rec" data-id="' + esc(e.id) + '">' + esc(e.title) + "</button>" + (e.file ? "<br>" + fileChip(e) : "") + "</td>" +
-        '<td><span class="who">' + avatarSm(pn) + esc(pn) + "</span></td><td>" + esc(project(e.project).name) + '<br><span class="small muted">' + esc(e.type) + '</span></td><td class="nowrap">' + longDate(e.date) + "</td></tr>";
+    // recent records, each with its locked date stamp
+    var recent = state.evidence.slice().sort(function (a, b) { return a.date < b.date ? 1 : -1; }).slice(0, 5).map(function (e) {
+      return '<li><span class="ra-ico">' + icon("files") + '</span><div class="ra-b"><button class="rec-link" type="button" data-act="rec" data-id="' + esc(e.id) + '">' + esc(e.title) + '</button><span class="small muted">' + esc(project(e.project).name) + " · " + esc(person(e.person).name) + "</span></div>" + recStamp(e.date) + "</li>";
     }).join("");
-    var tableCard = '<div class="card ov-card"><div class="row between"><h2>Recent records</h2><a class="link-sm" href="#evidence">All records</a></div>' +
-      '<div class="table-wrap flat"><table class="glance"><thead><tr><th>Record</th><th>Person</th><th>Project</th><th>Filed</th></tr></thead><tbody>' + (rows || '<tr><td colspan="4" class="muted">No records yet.</td></tr>') + "</tbody></table></div></div>";
-    var last = "", act = recent.slice(0, 7).map(function (e) {
-      var grp = dayGroup(e.date), head = grp !== last ? '<li class="act-g">' + grp + "</li>" : ""; last = grp;
-      return head + '<li class="act-i"><span class="act-ico">' + icon("files") + '</span><div><p><b>' + esc(person(e.person).name) + "</b> filed " + esc(e.title) + '</p><span class="small muted">' + esc(project(e.project).name) + " · " + longDate(e.date) + "</span></div></li>";
-    }).join("");
-    var actCard = '<div class="card ov-card"><div class="row between"><h2>Recent activity</h2></div><ul class="act-l">' + (act || '<li class="muted">Nothing yet.</li>') + "</ul></div>";
-
-    var needs = g.slice(0, 4).map(function (x) {
-      return '<li><span class="bdot' + (x.sev === "high" ? " hi" : "") + '" aria-hidden="true"></span><div><b>' + esc(x.title) + '</b><span class="small muted">' + esc(x.detail) + '</span></div><a class="btn alt small" href="#' + x.go + '">' + esc(x.label) + "</a></li>";
-    }).join("");
-    var needsCard = '<div class="card ov-card"><div class="row between"><h2>Needs attention</h2><a class="link-sm" href="#gaps">All gaps</a></div>' + (needs ? '<ul class="needs">' + needs + "</ul>" : '<p class="flash">All checks pass. <a href="#export">Export the binder</a>.</p>') + "</div>";
+    var recentCard = '<div class="card ov-card"><div class="row between"><h2>Recent records</h2><a class="link-sm" href="#evidence">All records</a></div><ul class="recent">' + (recent || '<li class="muted">No records yet</li>') + "</ul></div>";
 
     return '<section class="stack ov" aria-labelledby="h-main">' +
       pageHead("Overview", heroH1, "", '<a class="btn alt" href="#evidence">' + icon("plus") + "File a record</a>" + cta) +
       tabs + flashHtml() + setupHtml() + focusHtml() +
-      '<div class="ov-grid g1">' + minis + lineCard + strengthCard + "</div>" +
-      binderHtml() +
+      strip + trailCard + binderHtml() +
+      '<div class="ov-grid g2">' + needsCard + strengthCard + "</div>" +
       '<div class="ov-grid g2">' + projectsCard + hoursCard + "</div>" +
-      '<div class="ov-grid g2">' + tableCard + actCard + "</div>" +
-      '<div class="ov-grid g2">' + needsCard + (GUIDE ? GUIDE.overviewCard() : "") + "</div>" +
+      '<div class="ov-grid g2">' + recentCard + (GUIDE ? GUIDE.overviewCard() : "") + "</div>" +
       "</section>";
   }
+
 
   /* ---------- overview panels ---------- */
   function readiness() {
@@ -518,10 +547,10 @@
     return {recs: recs, hrs: hrs, lines: lines, last: last, age: last ? days(last, TODAY) : null};
   }
   function evidenceForm(pid) {
-    return '<form class="form" id="f-evidence" novalidate><div class="fields">' +
-      '<div class="field wide"><label for="ev-title">What is it?</label><input id="ev-title" name="title" placeholder="For example: Chamber test 5 data" data-fk="ev-title"></div>' +
-      '<div class="field wide" id="ev-suggest-row" hidden><p class="hint" id="ev-suggest" aria-live="polite"></p><div><button class="btn small alt" type="button" data-act="use-suggest" data-fk="use-suggest">Use this project</button></div></div>' +
-      '<div class="field"><label for="ev-type">Type</label><select id="ev-type" name="type">' + options(TYPES, "Test data") + "</select></div>" +
+    return '<form class="form" id="f-evidence" novalidate><div class="fields">' + (CAPTURE ? CAPTURE.formHtml() : "") +
+      '<div class="field wide tpl-quick"><label for="ev-title">What is it?</label><input id="ev-title" name="title" placeholder="For example: Chamber test 5 data" data-fk="ev-title"></div>' +
+      '<div class="field wide tpl-quick" id="ev-suggest-row" hidden><p class="hint" id="ev-suggest" aria-live="polite"></p><div><button class="btn small alt" type="button" data-act="use-suggest" data-fk="use-suggest">Use this project</button></div></div>' +
+      '<div class="field tpl-quick"><label for="ev-type">Type</label><select id="ev-type" name="type">' + options(TYPES, "Test data") + "</select></div>" +
       '<div class="field"><label for="ev-project">Project</label><select id="ev-project" name="project">' + options(state.projects, pid || (state.projects[0] && state.projects[0].id), "id", "name") + "</select></div>" +
       '<div class="field"><label for="ev-person">Person</label><select id="ev-person" name="person">' + options(state.people, state.people[0] && state.people[0].id, "id", "name") + "</select></div>" +
       '<div class="field"><label for="ev-source">Source</label><select id="ev-source" name="source">' + options(SOURCES, "Upload") + "</select></div>" +
@@ -533,11 +562,10 @@
   }
   function evidenceRows(list) {
     return list.map(function (e) {
-      return '<tr><td data-v="' + e.date + '"><span class="stamp">' + longDate(e.date) + "</span></td>" +
+      return '<tr><td data-v="' + e.date + '">' + recStamp(e.date) + "</td>" +
         '<td><button class="rec-link" type="button" data-act="rec" data-id="' + esc(e.id) + '">' + esc(e.title) + "</button>" + (e.file ? "<br>" + fileChip(e) : "") + "</td>" +
-        "<td>" + esc(e.type) + "</td><td>" + esc(project(e.project).name) + "</td>" +
-        '<td><span class="who">' + avatarSm(person(e.person).name) + esc(person(e.person).name) + "</span></td><td>" + esc(e.source) + "</td>" +
-        '<td><span class="pill quiet">' + ICON_LOCK + "Locked</span></td></tr>";
+        "<td>" + esc(e.type) + '</td><td class="c-proj">' + esc(project(e.project).name) + "</td>" +
+        '<td><span class="who">' + avatarSm(person(e.person).name) + esc(person(e.person).name) + '</span></td><td class="c-src">' + esc(e.source) + "</td></tr>";
     }).join("");
   }
   function tableTools(id, placeholder, count) {
@@ -600,7 +628,7 @@
     ["operating_name", "Operating name", "Business", false, "text", "The name your team uses, if different. It shows at the top left."],
     ["business_number", "CRA business number", "Business", true, "text", "9 digits, with or without the RC program account, for example 123456789RC0001."],
     ["province", "Province", "Business", true, "province", "Where the R&D is done. It sets the provincial credit rate."],
-    ["ccpc", "Canadian-controlled private corporation (CCPC)?", "Business", true, "yesno", "CCPCs can get the 35% refundable federal credit."],
+    ["ccpc", "Is it a CCPC?", "Business", true, "yesno", "A Canadian-controlled private corporation. CCPCs can get the 35% refundable federal credit."],
     ["industry", "Industry", "Business", true, "industry", ""],
     ["employees", "Employees", "Business", false, "number", "Full-time equivalents, roughly."],
     ["address", "Street address", "Address", false, "text", ""],
@@ -700,7 +728,7 @@
 
   /* ---------- one project, with tabs ---------- */
   var curProject = null;
-  var PTABS = [["overview", "Overview"], ["t661", "T661 write-up"], ["evidence", "Evidence"], ["time", "Time"]];
+  var PTABS = [["overview", "Overview"], ["t661", "T661 write-up"], ["boxes", "Evidence boxes"], ["evidence", "Records"], ["time", "Time"]];
   function vProject() {
     var pr = state.projects.find(function (p) { return p.id === curProject; });
     if (!pr) return '<section class="stack" aria-labelledby="h-main"><div class="card empty stack-sm"><h1 id="h-main">Project not found.</h1><p class="hint">It may have been removed, or the link is from another company.</p><p><a class="btn alt" href="#projects">Back to projects</a></p></div></section>';
@@ -718,8 +746,9 @@
       if (s.age === null) next.push(["File the first record for this project", "evidence"]);
       else if (pr.status === "Active" && s.age > state.threshold) next.push(["No record for " + s.age + " days. File what happened since " + longDate(s.last), "evidence"]);
       if (!s.hrs) next.push(["No hours logged to this project this week", "time"]);
+      if (RECORDS) RECORDS.nextFor(pr).forEach(function (x) { next.push(x); });
       var recent = s.recs.slice().sort(function (x, y) { return x.date < y.date ? 1 : -1; }).slice(0, 5).map(function (e) {
-        return '<li><span class="ra-ico">' + icon("files") + '</span><div class="ra-b"><button class="rec-link" type="button" data-act="rec" data-id="' + esc(e.id) + '">' + esc(e.title) + '</button><span class="small muted">' + esc(e.type) + " · " + esc(person(e.person).name) + '</span></div><span class="stamp">' + longDate(e.date) + "</span></li>";
+        return '<li><span class="ra-ico">' + icon("files") + '</span><div class="ra-b"><button class="rec-link" type="button" data-act="rec" data-id="' + esc(e.id) + '">' + esc(e.title) + '</button><span class="small muted">' + esc(e.type) + " · " + esc(person(e.person).name) + '</span></div>' + recStamp(e.date) + "</li>";
       }).join("");
       body = '<div class="pstats">' +
           stat("T661 lines", s.lines + "/3", a + " of 4 prompts answered") +
@@ -727,6 +756,7 @@
           stat("Hours this week", fmt(s.hrs), "Week of " + longDate(WEEK_OF)) +
           stat("Freshness", s.age === null ? "–" : s.age + "<small> days</small>", "Since the last record. Alert at " + state.threshold) +
         "</div>" +
+        (RECORDS ? RECORDS.boxesStrip(pr) : "") +
         '<div class="grid2 ov-2">' +
           '<div class="card stack-sm">' + fieldHtml(pr, FIELDS[0]) + "</div>" +
           '<div class="card stack-sm"><h2>What to do next</h2>' + (next.length ? '<ul class="next">' + next.map(function (n) {
@@ -734,6 +764,8 @@
             : '<p class="flash">This project is up to date.</p>') + "</div>" +
         "</div>" +
         '<div class="card stack-sm"><div class="row between"><h2>Recent records</h2><button class="linkbtn" type="button" data-act="ptab" data-tab="evidence">All records</button></div><ul class="recent">' + (recent || '<li class="muted">No records yet.</li>') + "</ul></div>";
+    } else if (tab === "boxes") {
+      body = RECORDS ? RECORDS.boxesTab(pr) : "";
     } else if (tab === "t661") {
       body = '<div class="card stack-sm"><p class="hint">These three answers become the project description on CRA form T661, Part 2, Section B. Write in plain language, with dates and numbers. Your work saves as you type.</p>' +
         FIELDS.filter(function (f) { return f.limit; }).map(function (f) { return fieldHtml(pr, f); }).join("") + "</div>";
@@ -742,7 +774,7 @@
       body = '<div class="row between"><p class="hint">' + plural(list.length, "record", "records") + " for this project, newest first.</p>" +
         '<button class="btn alt small" type="button" data-act="drawer" data-target="dr-evidence" data-needs-write>' + icon("plus") + "File a record</button></div>" +
         (list.length ? tableTools("t-pev", "Search records", plural(list.length, "record", "records")) +
-          '<div class="table-wrap"><table class="dt" id="t-pev"><thead><tr><th data-sort="date">Date</th><th data-sort="text">Record</th><th data-sort="text">Type</th><th data-sort="text">Project</th><th data-sort="text">Person</th><th data-sort="text">Source</th><th>Timestamp</th></tr></thead><tbody>' + evidenceRows(list) + "</tbody></table></div>"
+          '<div class="table-wrap"><table class="dt" id="t-pev"><thead><tr><th data-sort="date">Date</th><th data-sort="text">Record</th><th data-sort="text">Type</th><th data-sort="text" class="c-proj">Project</th><th data-sort="text">Person</th><th data-sort="text" class="c-src">Source</th></tr></thead><tbody>' + evidenceRows(list) + "</tbody></table></div>"
           : '<div class="card empty"><p class="hint">No records yet. File the first one to start the trail.</p></div>') +
         drawerHtml("dr-evidence", "File a record", evidenceForm(pr.id));
     } else {
@@ -806,6 +838,22 @@
     if (cnt) cnt.textContent = q ? shown + " of " + rows.length + " shown" : plural(rows.length, "row", "rows");
   }
   function enhanceTables() {
+    // Label every cell with its column name, so tables can stack into readable cards on phones.
+    [].forEach.call(app.querySelectorAll("table:not(.acc-t)"), function (t) {
+      if (!t.tHead || !t.tHead.rows[0]) return;
+      var heads = [];
+      [].forEach.call(t.tHead.rows[0].cells, function (c) { var tx = c.textContent.replace(/\s+/g, " ").trim(); for (var k = 0; k < (c.colSpan || 1); k++) heads.push(tx); });
+      t.classList.add("rt");
+      [].concat([].slice.call(t.tBodies), t.tFoot ? [t.tFoot] : []).forEach(function (b) {
+        [].forEach.call(b.rows, function (r) {
+          var col = 0;
+          [].forEach.call(r.cells, function (c) {
+            if (!c.hasAttribute("data-label")) c.setAttribute("data-label", r.cells.length === 1 ? "" : (heads[col] || ""));
+            col += c.colSpan || 1;
+          });
+        });
+      });
+    });
     [].forEach.call(app.querySelectorAll("table.dt"), function (t) {
       [].forEach.call(t.tHead.rows[0].cells, function (c, i) {
         if (!c.hasAttribute("data-sort") || c.querySelector("button")) return;
@@ -821,9 +869,14 @@
   var drawerReturn = null;
   function openDrawer(id, from) {
     var d = document.getElementById(id); if (!d) return;
+    if (!termsOpen()) { TERMS.prompt(); return; }
     drawerReturn = from || document.activeElement;
     document.body.appendChild(d);   // out of the animated page, so it covers the whole window
     d.hidden = false; document.body.classList.add("drawer-open");
+    var preType = from && from.getAttribute && from.getAttribute("data-type"), ts = preType && d.querySelector("#ev-type");
+    if (ts) ts.value = preType;
+    if (CAPTURE) CAPTURE.setTpl(d.querySelector("#f-evidence"), (from && from.getAttribute && from.getAttribute("data-tpl")) || (preType ? CAPTURE.tplForType(preType) : "") || "quick");
+    var te = d.querySelector(".tpl-err"); if (te) te.remove();
     setTimeout(function () { var f = d.querySelector("input:not([type=file]),select,textarea"); if (f) f.focus(); }, 60);
   }
   function closeDrawer() {
@@ -842,7 +895,9 @@
     var typeOpts = '<option value="all">All types</option>' + options(TYPES, f.type);
     return '<section class="stack" aria-labelledby="h-main">' +
       pageHead("Evidence", '<span class="soft">' + plural(state.evidence.length, "record", "records") + ".</span> Dated and locked.",
-        "Upload a file, forward an email or snap a photo. Each one is tagged to a project and a person, and its date can’t be changed later.",
+        "Upload a file, CC your records address on emails, or use a form for meeting minutes and experiments. Each record is tagged to a project and a person, and its date can’t be changed later.",
+        '<a class="btn alt" href="#inbox">' + icon("envelope") + "Email inbox" + (CAPTURE && CAPTURE.newCount() ? ' <span class="count">' + CAPTURE.newCount() + "</span>" : "") + "</a>" +
+        '<button class="btn alt" type="button" data-act="drawer" data-target="dr-evidence" data-tpl="minutes">' + icon("clipboard-text") + "Write minutes</button>" +
         '<button class="btn" type="button" data-act="drawer" data-target="dr-evidence" data-needs-write>' + icon("plus") + "File a record</button>") +
       flashHtml() +
       '<div class="fields filters">' +
@@ -850,8 +905,8 @@
         '<div class="field"><label for="flt-type">Record type</label><select id="flt-type" data-filter="type" data-fk="flt-type">' + typeOpts + "</select></div>" +
       "</div>" +
       tableTools("t-evidence", "Search records, people or projects", plural(rows.length, "record", "records")) +
-      '<div class="table-wrap"><table class="dt" id="t-evidence"><thead><tr><th data-sort="date">Date</th><th data-sort="text">Record</th><th data-sort="text">Type</th><th data-sort="text">Project</th><th data-sort="text">Person</th><th data-sort="text">Source</th><th>Timestamp</th></tr></thead><tbody>' +
-      (evidenceRows(rows) || '<tr><td colspan="7" class="muted">No records match these filters.</td></tr>') + "</tbody></table></div>" +
+      '<div class="table-wrap"><table class="dt" id="t-evidence"><thead><tr><th data-sort="date">Date</th><th data-sort="text">Record</th><th data-sort="text">Type</th><th data-sort="text" class="c-proj">Project</th><th data-sort="text">Person</th><th data-sort="text" class="c-src">Source</th></tr></thead><tbody>' +
+      (evidenceRows(rows) || '<tr><td colspan="6" class="muted">No records match these filters.</td></tr>') + "</tbody></table></div>" +
       drawerHtml("dr-evidence", "File a record", evidenceForm()) +
       "</section>";
   }
@@ -921,7 +976,7 @@
       '<div class="grid2">' +
         '<div class="card stack-sm"><h2>Financial records</h2><ul class="records">' + recs + "</ul></div>" +
         '<div class="card stack-sm"><div class="row between"><h2>Grants and subsidies</h2><span class="stamp">' + money.format(fundingTotal()) + " total</span></div>" +
-          '<div class="table-wrap"><table style="min-width:420px"><thead><tr><th>Program</th><th class="r">Amount</th><th>Period</th></tr></thead><tbody>' +
+          '<div class="table-wrap"><table><thead><tr><th>Program</th><th class="r">Amount</th><th>Period</th></tr></thead><tbody>' +
           (fund || '<tr><td colspan="3" class="muted">No funding logged.</td></tr>') + "</tbody></table></div>" +
           '<form class="form" id="f-funding" novalidate><h3>Log funding</h3><div class="fields">' +
             '<div class="field"><label for="fd-program">Program</label><input id="fd-program" name="program" list="programs" placeholder="For example: Manitoba IGP grant" data-fk="fd-program">' +
@@ -975,7 +1030,8 @@
       ["05", "Other funding", plural(state.funding.length, "entry", "entries") + ", " + money.format(fundingTotal()) + " total", "good", "Logged"]
     ];
     var items = secs.map(function (s) {
-      return '<li><span class="sec">' + s[0] + '</span><div class="what"><b>' + esc(s[1]) + '</b><span class="small muted">' + esc(s[2]) + '</span></div><span class="pill ' + s[3] + '">' + esc(s[4]) + "</span></li>";
+      return '<li><div class="bd-what"><b>' + esc(s[1]) + '</b><span class="small muted">' + esc(s[2]) + '</span></div><span class="pill ' + s[3] + '">' + esc(s[4]) + "</span>" +
+        '<span class="bd-tab' + (s[3] === "good" ? "" : " open") + '" aria-hidden="true">' + s[0] + "</span></li>";
     }).join("");
     var gen = "";
     if (state.generated) {
@@ -990,7 +1046,11 @@
       '<div class="stack-sm"><p class="eyebrow">Export</p><h1 id="h-main"><span class="soft">The ' + YEAR + ' binder.</span> ' + (g.length ? plural(g.length, "gap", "gaps") + " still open." : "Ready to hand over.") + "</h1>" +
       '<p class="lead">One folder per tax year, in the order a reviewer reads it. Open gaps go on the cover, where everyone can see them.</p></div>' +
       flashHtml() +
-      '<div class="binder"><div class="spine"><h2>' + YEAR + ' SR&amp;ED Binder</h2><span class="mono small">' + esc(company().legal_name || ORG_NAME) + (company().business_number ? " &middot; BN " + esc(company().business_number) : "") + ' &middot; ' + longDate(yearStart()) + " to " + longDate(yearEnd()) + '</span></div><ol>' + items + "</ol></div>" +
+      '<section class="bd" aria-label="' + YEAR + ' SR&amp;ED binder">' +
+        '<div class="bd-cover"><div class="bd-spine"><b>' + YEAR + ' SR&amp;ED binder</b><span>' + esc(company().legal_name || ORG_NAME) + "</span></div>" +
+          '<span class="bd-ring" style="top:22%"></span><span class="bd-ring" style="top:50%"></span><span class="bd-ring" style="top:78%"></span></div>' +
+        '<div class="bd-pages"><div class="bd-ph"><h2>Index</h2><span class="small muted">' + (company().business_number ? "BN " + esc(company().business_number) + " &middot; " : "") + longDate(yearStart()) + " to " + longDate(yearEnd()) + "</span></div>" +
+          '<ol class="bd-secs">' + items + "</ol></div></section>" +
       (GUIDE && !GUIDE.allows("export") ? GUIDE.upsell("Build and hand over the binder", "Your records are all here and stay safe. Building the indexed binder for your advisor or CRA is part of Growth and Scale.") :
       '<div class="row"><button class="btn" type="button" data-act="generate" data-fk="generate">Build the binder</button><button class="btn alt" type="button" data-act="copy" data-fk="copy">Copy index text</button>' + copyMsg + "</div>") +
       gen +
@@ -1023,7 +1083,7 @@
   var CLAIM = window.SRED_CLAIM ? window.SRED_CLAIM({
     esc: esc, icon: icon, money: money, longDate: longDate, plural: plural, days: days, addDays: addDays, addMonths: addMonthsCRA,
     get today() { return TODAY; }, get state() { return state; }, get mode() { return MODE; },
-    get canWrite() { return canWrite(); }, get canManage() { return canManage(); }, get orgName() { return companyName(); },
+    get canWrite() { return canWrite() && termsOpen(); }, get canManage() { return canManage() && termsOpen(); }, get orgName() { return companyName(); },
     yearEnd: yearEnd, yearStart: yearStart, claimDue: claimDue, completion: completion, fields: FIELDS, lastEvidence: lastEvidence,
     setYearEnd: function (iso, sbd) { state.yearEnd = iso; state.sbd = sbd; YEAR = iso.slice(0, 4); persist.yearEnd(iso, sbd); render(); },
     setCheck: function (item, v, ye) { if (item === "filed") state.filed[ye] = v; else state.checklist[item] = v; persist.check(item, v, ye); },
@@ -1038,6 +1098,7 @@
   var HELP = window.SRED_HELP ? window.SRED_HELP({
     esc: esc, icon: icon, get route() { return route; },
     paid: function () { return GUIDE && GUIDE.paid ? GUIDE.paid() : true; },
+    locked: function () { return !termsOpen(); },
     training: (window.SRED_CONFIG || {}).training || {}
   }) : null;
   if (GUIDE) {
@@ -1050,31 +1111,185 @@
     Object.keys(GUIDE.views).forEach(function (k) { VIEWS[k] = GUIDE.views[k]; });
   }
 
+  /* ---------- evidence boxes and CRA review prep (assets/records.js) ---------- */
+  var RECORDS = window.SRED_RECORDS ? window.SRED_RECORDS({
+    esc: esc, icon: icon, longDate: longDate, plural: plural, fmt: fmt,
+    get weekOf() { return WEEK_OF; }, get today() { return TODAY; }, get state() { return state; }, get orgId() { return orgId; },
+    completion: function () { return completion(); }, pageHead: function (a, b, c, d) { return pageHead(a, b, c, d); },
+    render: function () { render(); }, toast: function (t, b) { toast(t, b); }
+  }) : null;
+  if (RECORDS) {
+    RECORDS.types.forEach(function (t) { if (TYPES.indexOf(t) < 0) TYPES.push(t); });
+    var rAt = NAV.findIndex(function (n) { return n[0] === "export"; });
+    RECORDS.nav.forEach(function (n, i) { NAV.splice(rAt + i, 0, n); ROUTES.push(n[0]); });
+    Object.keys(RECORDS.icons).forEach(function (k) { NAV_ICON[k] = RECORDS.icons[k]; });
+    Object.keys(RECORDS.views).forEach(function (k) { VIEWS[k] = RECORDS.views[k]; });
+  }
+
+  /* ---------- email inbox and record forms (assets/capture.js) ---------- */
+  var CAPTURE = window.SRED_CAPTURE ? window.SRED_CAPTURE({
+    esc: esc, icon: icon, longDate: longDate, pageHead: function (a, b, c, d) { return pageHead(a, b, c, d); }, flashHtml: function () { return flashHtml(); },
+    get state() { return state; }, get mode() { return MODE; }, get today() { return TODAY; }, get orgId() { return orgId; }, get sb() { return sb; }, get route() { return route; },
+    companyName: function () { return companyName(); }, render: function (f) { render(f); }, toast: function (t, b) { toast(t, b); }, uuid: function () { return uuid(); }, lockIcon: ICON_LOCK,
+    suggestProject: function (t) { return suggestProject(t); }, boxOf: function (t) { return RECORDS && RECORDS.boxOf ? RECORDS.boxOf(t) : ""; },
+    fileRecord: function (rec, o) { fileRecord(rec, o); }
+  }) : null;
+  if (CAPTURE) {
+    var cAt = NAV.findIndex(function (n) { return n[0] === "evidence"; });
+    NAV.splice(cAt + 1, 0, CAPTURE.nav); ROUTES.push(CAPTURE.nav[0]);
+    NAV_ICON[CAPTURE.nav[0]] = CAPTURE.icon; VIEWS[CAPTURE.nav[0]] = CAPTURE.view;
+  }
+  function suggestProject(text) {
+    text = String(text || "").toLowerCase();
+    var kw = MODE === "live" ? liveKeywords() : KEYWORDS, hit = null;
+    Object.keys(kw).some(function (pid) {
+      var w = kw[pid].find(function (k) { return text.indexOf(k) >= 0; });
+      if (w && state.projects.some(function (p) { return p.id === pid; })) { hit = pid; return true; }
+      return false;
+    });
+    return hit;
+  }
+  function fileRecord(rec, o) {
+    state.evidence.push(rec);
+    persist.evidence(rec, null);
+    state.flash = {text: "Filed \"" + rec.title + "\" under " + project(rec.project).name + ", dated " + longDate(rec.date) + "."};
+    render();
+    stampFx(rec.date, o && o.fromEmail ? "Filed from email" : "Filed");
+  }
+
+  /* ---------- terms of use, mandatory acceptance and the acceptance record (assets/terms.js) ---------- */
+  var TERMS = window.SRED_TERMS ? window.SRED_TERMS({
+    esc: esc, icon: icon, longDate: longDate, pageHead: function (a, b, c, d) { return pageHead(a, b, c, d); },
+    get mode() { return MODE; }, get role() { return ROLE; }, get orgId() { return orgId; }, get me() { return me; }, get sb() { return sb; },
+    get state() { return state; }, get route() { return route; }, companyName: function () { return companyName(); },
+    render: function (f) { render(f); }, toast: function (t, b) { toast(t, b); },
+    afterUnlock: function () { maybeWizard(); }
+  }) : null;
+  function termsOpen() { return !TERMS || TERMS.unlocked(); }
+  if (TERMS) {
+    NAV.push(TERMS.nav); ROUTES.push(TERMS.nav[0]);
+    Object.keys(TERMS.icons).forEach(function (k) { NAV_ICON[k] = TERMS.icons[k]; });
+    Object.keys(TERMS.views).forEach(function (k) { VIEWS[k] = TERMS.views[k]; });
+  }
+
+  /* ---------- portal guide: lessons on using the portal (assets/training.js) ---------- */
+  var TRAINING = window.SRED_TRAINING ? window.SRED_TRAINING({
+    esc: esc, icon: icon, get today() { return TODAY; }, get state() { return state; }, get orgId() { return orgId; },
+    get reduced() { return reduced; }, pageHead: function (a, b, c, d) { return pageHead(a, b, c, d); },
+    render: function () { render(); }, toast: function (t, b) { toast(t, b); }
+  }) : null;
+  if (TRAINING) {
+    var gAt = NAV.findIndex(function (n) { return n[0] === "eligibility"; });
+    NAV.splice(gAt < 0 ? NAV.length : gAt, 0, TRAINING.nav); ROUTES.push(TRAINING.nav[0]);
+    NAV_ICON[TRAINING.nav[0]] = TRAINING.icon; VIEWS[TRAINING.nav[0]] = TRAINING.view;
+    if (gAt >= 0 && NAV_GROUP.eligibility) { NAV_GROUP[TRAINING.nav[0]] = NAV_GROUP.eligibility; delete NAV_GROUP.eligibility; }
+  }
+
   /* ---------- render ---------- */
   var nav = document.getElementById("nav");
   var app = document.getElementById("app");
 
+  var SEC_DEFAULT = {"Plan and learn": false, "Account": false};
+  function secOpen() { try { return JSON.parse(localStorage.getItem("sred-navsec") || "{}"); } catch (e) { return {}; } }
+  function navSections() {
+    // Overview first, then each group as a section that can fold away
+    var out = [], cur = {label: "", items: []};
+    NAV.forEach(function (it) {
+      var g = NAV_GROUP[it[0]];
+      if (g) { out.push(cur); cur = {label: String(g).replace(/<[^>]+>/g, ""), items: []}; }
+      cur.items.push(it);
+    });
+    out.push(cur);
+    return out.filter(function (x) { return x.items.length; });
+  }
+  var DOTS = ["#EC6745", "#E9B44C", "#5FB49C", "#8BA6E9", "#D98AB8", "#9AC1BC"];
+  function renderSideExtras() {
+    var sp = document.getElementById("sideProjects");
+    if (sp) {
+      var counts = {}; state.evidence.forEach(function (e) { counts[e.project] = (counts[e.project] || 0) + 1; });
+      var list = state.projects.slice(0, 6);
+      sp.innerHTML = '<div class="gs-h"><span>Projects</span>' + (canWrite() ? '<button class="gs-add" type="button" data-q="project" title="New project" aria-label="New project">' + icon("plus") + "</button>" : "") + "</div>" +
+        (list.length ? '<ul class="gs-plist">' + list.map(function (p, i) {
+          var on = route === "project" && curProject === p.id;
+          return '<li><a class="gs-p' + (on ? " on" : "") + '" href="#project/' + p.id + '"' + (on ? ' aria-current="page"' : "") + '><span class="gs-dot" style="--d:' + DOTS[i % DOTS.length] + '"></span>' +
+            '<span class="gs-pn">' + esc(p.name) + '</span><span class="gs-pc" aria-label="' + plural(counts[p.id] || 0, "record", "records") + '">' + (counts[p.id] || 0) + "</span></a></li>";
+        }).join("") + "</ul>" + (state.projects.length > list.length ? '<a class="gs-more" href="#projects">All ' + state.projects.length + " projects</a>" : "") :
+        '<p class="gs-empty">No projects yet.</p>');
+    }
+    var sc = CLAIM ? CLAIM.score() : null, card = document.getElementById("sideCard");
+    var ng = gaps().length;
+    if (card) card.innerHTML = sc ? '<a class="gs-card-in" href="#' + (ng ? "gaps" : "strength") + '" aria-label="Claim strength ' + sc.pct + "%, " + (ng ? plural(ng, "gap", "gaps") + " to fix" : "records complete") + '">' +
+      '<span class="gs-ring" style="--p:' + sc.pct + '" aria-hidden="true"><b>' + sc.pct + "<small>%</small></b></span>" +
+      '<span class="gs-ct" aria-hidden="true"><b>Claim strength</b><span>' + (ng ? plural(ng, "gap", "gaps") + " to fix" : "Records complete") + "</span></span>" +
+      '<span class="gs-btn" aria-hidden="true">' + icon("arrow-right") + "</span></a>" : "";
+    var rail = document.getElementById("sideRail");
+    if (rail) {
+      var cur = NAV.find(function (x) { return x[0] === route; }), label = route === "project" ? "Project" : cur ? cur[2] : route === "accept" ? "Terms" : "";
+      var ib = CAPTURE ? CAPTURE.newCount() : 0;
+      rail.innerHTML = '<button class="gs-q primary" type="button" data-q="file" title="File a record"><span class="sr">File a record</span>' + icon("plus") + "</button>" +
+        '<span class="gs-sep" aria-hidden="true"></span>' +
+        '<button class="gs-q" type="button" data-q="minutes" title="Write meeting minutes"><span class="sr">Write meeting minutes</span>' + icon("clipboard-text") + "</button>" +
+        '<button class="gs-q" type="button" data-q="experiment" title="Log an experiment"><span class="sr">Log an experiment</span>' + icon("test-tube") + "</button>" +
+        '<a class="gs-q" href="#inbox" title="Email inbox"><span class="sr">Email inbox' + (ib ? ", " + ib + " to review" : "") + "</span>" + icon("envelope") + (ib ? '<span class="gs-qn" aria-hidden="true">' + ib + "</span>" : "") + "</a>" +
+        '<a class="gs-q" href="#time" title="Log weekly time"><span class="sr">Log weekly time</span>' + icon("clock") + "</a>" +
+        '<span class="gs-label" aria-hidden="true">' + esc(label) + "</span>";
+    }
+  }
+  function quickOpen(kind) {
+    var map = {file: ["dr-evidence", "evidence", "quick"], minutes: ["dr-evidence", "evidence", "minutes"], experiment: ["dr-evidence", "evidence", "experiment"], project: ["dr-project", "projects", ""]};
+    var m = map[kind]; if (!m) return;
+    if (!termsOpen()) { TERMS.prompt(); return; }
+    if (mqNarrow.matches) setSide(false);
+    var go = function () {
+      if (!document.getElementById(m[0])) return false;
+      openDrawer(m[0], app.querySelector('[data-act="drawer"][data-target="' + m[0] + '"]'));
+      if (m[2] && CAPTURE) CAPTURE.setTpl(document.getElementById("f-evidence"), m[2]);
+      return true;
+    };
+    if (!go()) { location.hash = m[1]; setTimeout(go, 480); }
+  }
+  document.addEventListener("click", function (e) {
+    var q = e.target.closest && e.target.closest("[data-q]");
+    if (q) { e.preventDefault(); quickOpen(q.getAttribute("data-q")); return; }
+    var g = e.target.closest && e.target.closest(".nav-group");
+    if (g && g.closest("#nav")) {
+      var sec = g.closest(".nav-sec"), open = !sec.classList.contains("open"), st = secOpen();
+      sec.classList.toggle("open", open); g.setAttribute("aria-expanded", String(open));
+      st[sec.getAttribute("data-sec")] = open; try { localStorage.setItem("sred-navsec", JSON.stringify(st)); } catch (x) {}
+      setTimeout(function () { if (window.SRED_FX) window.SRED_FX.navIndicator(nav); }, 330);
+    }
+  });
   function renderNav() {
-    var n = gaps().length;
-    nav.innerHTML = NAV.map(function (it) {
-      var grp = NAV_GROUP[it[0]];
-      return (grp ? '<p class="nav-group">' + grp + "</p>" : "") +
-        '<a class="tab" href="#' + it[0] + '" title="' + esc(it[2]) + '" data-label="' + esc(it[2]) + '"' + (route === it[0] || (route === "project" && it[0] === "projects") ? ' aria-current="page"' : "") + ">" +
+    var n = gaps().length, saved = secOpen();
+    var isCur = function (k) { return route === k || (route === "project" && k === "projects"); };
+    var tabHtml = function (it) {
+      return '<a class="tab" href="#' + it[0] + '" title="' + esc(it[2]) + '" data-label="' + esc(it[2]) + '"' + (isCur(it[0]) ? ' aria-current="page"' : "") + ">" +
         icon(NAV_ICON[it[0]]) + '<span class="tab-label">' + esc(it[2]) + "</span>" +
         (it[0] === "gaps" && n ? '<span class="count" aria-label="' + plural(n, "open gap", "open gaps") + '">' + n + "</span>" : "") +
+        (it[0] === "inbox" && CAPTURE && CAPTURE.newCount() ? '<span class="count new" aria-label="' + plural(CAPTURE.newCount(), "email", "emails") + ' to review">' + CAPTURE.newCount() + "</span>" : "") +
         (GUIDE && GUIDE.locked && GUIDE.locked(it[0]) ? '<span class="tab-lock" title="Growth and Scale plans">' + icon("lock-simple") + '<span class="sr">Included in Growth and Scale</span></span>' : "") + "</a>";
+    };
+    nav.innerHTML = navSections().map(function (sec, i) {
+      if (!sec.label) return sec.items.map(tabHtml).join("");
+      var hasCur = sec.items.some(function (it) { return isCur(it[0]); });
+      var open = hasCur || (sec.label in saved ? saved[sec.label] : SEC_DEFAULT[sec.label] !== false);
+      return '<div class="nav-sec' + (open ? " open" : "") + '" data-sec="' + esc(sec.label) + '">' +
+        '<button class="nav-group" type="button" aria-expanded="' + open + '" aria-controls="nsec-' + i + '"><span>' + esc(sec.label) + '</span><span class="ng-chev" aria-hidden="true"></span></button>' +
+        '<div class="nav-items" id="nsec-' + i + '"><div class="nav-items-in">' + sec.items.map(tabHtml).join("") + "</div></div></div>";
     }).join("");
+    renderSideExtras();
     var cur = NAV.find(function (x) { return x[0] === route; });
     var cp = document.getElementById("crumbPage"), co = document.getElementById("crumbOrg");
-    if (cp) cp.textContent = route === "project" ? (state.projects.find(function (p) { return p.id === curProject; }) || {name: "Project"}).name : cur ? cur[2] : "";
+    if (cp) cp.textContent = route === "project" ? (state.projects.find(function (p) { return p.id === curProject; }) || {name: "Project"}).name : cur ? cur[2] : route === "accept" ? "Terms acceptance" : "";
     if (co) co.textContent = ORG_NAME.replace(" (sample)", "");
     var chips = document.getElementById("topChips");
     if (chips) chips.innerHTML = '<span class="chip">' + icon("calendar-blank") + "Tax year " + YEAR + "</span>" +
       '<span class="chip strong" title="SR&amp;ED reporting deadline: 18 months after the year end">' + icon("clock") + "Claim due " + longDate(claimDue()) + "</span>";
     if (typeof updateBell === "function") updateBell();
+    if (window.SRED_FX) window.SRED_FX.navIndicator(nav);
     var gd = document.getElementById("greetDate"), gt = document.getElementById("greetTitle"), uc = document.getElementById("userChip");
-    if (gd) gd.textContent = new Date(TODAY + "T12:00:00").toLocaleDateString("en-CA", {weekday: "long", day: "numeric", month: "long", year: "numeric"});
-    if (gt) gt.innerHTML = 'Welcome back<span class="gt-org"> to ' + esc(companyName()) + "</span>";
+    if (gd) gd.textContent = longDate(TODAY) + " \u00b7 tax year " + YEAR;
+    if (gt) gt.textContent = companyName();
     if (uc) {
       var uname = MODE === "live" && me ? (me.full_name || me.email || "") : "Demo account";
       var urole = {kv: "KV admin", admin: "Company admin", staff: "Staff", advisor: "Advisor"}[ROLE] || "";
@@ -1084,16 +1299,18 @@
     if (so && (MODE === "demo" || (myOrgs.length <= 1 && ROLE !== "kv"))) so.innerHTML = orgCardHtml();
   }
 
+  function stampFx(d, label) { if (window.SRED_FX) window.SRED_FX.stamp(longDate(d), label); }
   function render(moveFocus) {
     var fk = document.activeElement && document.activeElement.getAttribute && document.activeElement.getAttribute("data-fk");
     renderNav();
     document.body.classList.remove("drawer-open");
     [].forEach.call(document.querySelectorAll("body > .drawer"), function (d) { d.remove(); });
-    app.innerHTML = VIEWS[route]();
+    app.innerHTML = (TERMS ? TERMS.bar() : "") + VIEWS[route]();
     enhanceTables();
     applyPermissions();
     motion(!!moveFocus || firstAnim);
     firstAnim = false;
+    if (window.SRED_FX) window.SRED_FX.reveal(app);
     if (moveFocus) {
       try { app.focus({preventScroll: true}); } catch (e) { app.focus(); }
       window.scrollTo(0, 0);
@@ -1107,14 +1324,13 @@
     var h = (location.hash || "").replace("#", "");
     var m = /^project\/([\w-]+)$/.exec(h);
     if (m) { if (curProject !== m[1]) state.ptab = "overview"; curProject = m[1]; return "project"; }
+    if (h === "accept" && TERMS) return "accept";
     return ROUTES.indexOf(h) >= 0 ? h : "overview";
   }
 
   window.addEventListener("hashchange", function () {
-    route = routeFromHash();
-    state.copied = "";
-    state.flash = null;
-    render(true);
+    var go = function () { route = routeFromHash(); state.copied = ""; state.flash = null; render(true); };
+    if (window.SRED_FX) window.SRED_FX.transition(go); else go();
   });
 
   /* ---------- events ---------- */
@@ -1124,7 +1340,7 @@
       var dact = da.getAttribute("data-act");
       if (dact === "drawer") { openDrawer(da.getAttribute("data-target"), da); return; }
       if (dact === "drawer-close") { closeDrawer(); return; }
-      if (dact === "ptab") { state.ptab = da.getAttribute("data-tab"); render(); var tb = app.querySelector(".ptab.on"); if (tb) tb.focus(); return; }
+      if (dact === "ptab") { state.ptab = da.getAttribute("data-tab"); render(); var tb = app.querySelector(".ptab.on"); if (tb) tb.focus(); var pbd = app.querySelector(".ptab-body"); if (pbd && !reduced) pbd.classList.add("tabin"); return; }
       if (dact === "dt-sort") {
         var tid = da.getAttribute("data-table"), col = Number(da.getAttribute("data-col")), st = dtState[tid] || (dtState[tid] = {});
         st.dir = st.col === col ? -(st.dir || 1) : 1; st.col = col;
@@ -1278,7 +1494,9 @@
     var form = e.target;
     e.preventDefault();
     if (form.id === "f-evidence") {
-      var title = form.elements.title.value.trim();
+      var tplK = form.elements.tpl ? form.elements.tpl.value : "quick", built = tplK !== "quick" && CAPTURE ? CAPTURE.build(form, tplK) : null;
+      if (built && built.error) { var fe = form.querySelector(".tpl-err") || form.insertAdjacentHTML("afterbegin", '<p class="flash bad tpl-err" role="alert"></p>') || form.querySelector(".tpl-err"); fe.textContent = built.error; if (built.focus) built.focus.focus(); return; }
+      var title = built ? built.title : form.elements.title.value.trim();
       if (!title) {
         state.flash = {bad: true, text: "Add a short description of the record, then file it."};
         render();
@@ -1289,8 +1507,8 @@
       var fileObj = fileInput && fileInput.files && fileInput.files[0] ? fileInput.files[0] : null;
       var rec = {
         id: uuid(),
-        date: TODAY, title: title, type: form.elements.type.value, project: form.elements.project.value,
-        person: form.elements.person.value, source: form.elements.source.value, file: fileObj ? fileObj.name : ""
+        date: TODAY, title: title, type: built ? built.type : form.elements.type.value, project: form.elements.project.value,
+        person: form.elements.person.value, source: form.elements.source.value, file: fileObj ? fileObj.name : "", notes: built ? built.notes : ""
       };
       if (fileObj && fileObj.size > 50 * 1024 * 1024) { state.flash = {bad: true, text: fileObj.name + " is over 50 MB. Choose a smaller file."}; render(); return; }
       if (fileObj) {
@@ -1302,8 +1520,10 @@
       state.evidence.push(rec);
       persist.evidence(rec, fileObj);
       state.filters = {project: "all", type: "all"};
-      state.flash = {text: "Filed \"" + title + "\" under " + project(form.elements.project.value).name + ", dated " + longDate(TODAY) + "."};
+      state.flash = {text: "Filed \"" + title + "\" under " + project(form.elements.project.value).name + ", dated " + longDate(TODAY) + "." +
+        (built && built.late ? " The meeting was " + built.late + " days ago: minutes written within a few days carry more weight." : "")};
       render();
+      stampFx(TODAY, "Filed");
       return;
     }
     if (form.id === "f-co") {
@@ -1379,12 +1599,14 @@
     var os = document.getElementById("openSide"); if (os) os.setAttribute("aria-expanded", String(open));
     scrim.hidden = !(open && mqNarrow.matches);
     if (remember && !mqNarrow.matches) { try { localStorage.setItem("sred-side", open ? "open" : "closed"); } catch (e) {} }
+    setTimeout(function () { if (window.SRED_FX) window.SRED_FX.navIndicator(nav); }, mqNarrow.matches ? 60 : 420);
   }
   function initSide() {
     [].forEach.call(document.querySelectorAll("[data-icon]"), function (el) { el.outerHTML = icon(el.getAttribute("data-icon")); });
-    setSide(mqNarrow.matches ? false : sidePref() === "open", false);   // slim icon rail by default
+    var pref = sidePref();
+    setSide(mqNarrow.matches ? false : pref ? pref === "open" : window.innerWidth >= 1280, false);   // full sidebar on wide screens, icon rail on smaller ones
   }
-  document.getElementById("sideToggle").addEventListener("click", function () { setSide(appShell.getAttribute("data-side") !== "open", true); });
+  document.getElementById("sideToggle").addEventListener("click", function () { setSide(appShell.getAttribute("data-side") !== "open", true); setTimeout(function () { if (window.SRED_FX) window.SRED_FX.navIndicator(nav); }, 420); });
   document.getElementById("openSide").addEventListener("click", function () { setSide(true, true); });
   scrim.addEventListener("click", function () { setSide(false, false); });
   nav.addEventListener("click", function (e) { if (mqNarrow.matches && e.target.closest("a")) setSide(false, false); });
@@ -1396,6 +1618,14 @@
     setSide(mqNarrow.matches ? false : sidePref() !== "closed", false);
   });
   initSide();
+  function trailWidth() { var w = app && app.clientWidth; return w || window.innerWidth; }
+  function trailMode() { var w = trailWidth(); return w < 560 ? "s" : w < 900 ? "m" : "l"; }
+  var lastTrail = null, trailTimer = null;
+  window.addEventListener("resize", function () {
+    clearTimeout(trailTimer);
+    trailTimer = setTimeout(function () { var m = trailMode(); if (lastTrail && m !== lastTrail && route === "overview") render(); lastTrail = m; }, 150);
+  });
+  setTimeout(function () { lastTrail = trailMode(); }, 0);
 
   /* ---------- motion (ported from the KV WebDesign site) ---------- */
   var firstAnim = false;
@@ -1413,46 +1643,34 @@
 
   // Reveal on scroll, staggered, only when a page is first shown.
   // Re-renders caused by typing or filtering show content at once.
+  var enterTimer = null;
   function motion(animate) {
-    var auto = app.querySelectorAll("section > :not(.hero):not(.rv):not(.drawer), details.proj, .records li");
-    [].forEach.call(auto, function (el, i) {
-      el.classList.add("rv");
-      if (!el.style.transitionDelay) el.style.transitionDelay = Math.min(i * 0.05, 0.3).toFixed(2) + "s";
-    });
-    var els = app.querySelectorAll(".rv:not(.in)");
-    if (!animate || !io) {
-      [].forEach.call(els, function (el) { el.classList.add("in"); });
-      return;
-    }
+    [].forEach.call(app.querySelectorAll(".rv"), function (el) { el.classList.add("in"); el.style.transitionDelay = ""; });
+    if (!animate || reduced) return;
     app.classList.remove("enter"); void app.offsetWidth; app.classList.add("enter");
-    [].forEach.call(els, function (el) { io.observe(el); });
-    // Safety net: anything already on screen is shown even if the observer is slow to fire
-    // (background tabs, embedded previews), so a page never sits blank.
-    var onScreen = function () {
-      var vh = window.innerHeight || 800;
-      [].forEach.call(app.querySelectorAll(".rv:not(.in)"), function (el) {
-        var r = el.getBoundingClientRect();
-        if (r.top < vh && r.bottom > 0) {
-          el.classList.add("in"); io.unobserve(el);
-          [].forEach.call(el.querySelectorAll("[data-count]"), countUp);
-        }
-      });
-    };
-    requestAnimationFrame(function () { requestAnimationFrame(onScreen); });
-    setTimeout(onScreen, 700);
+    [].forEach.call(app.querySelectorAll(".st-v, .pstat-v"), function (el) { el.removeAttribute("data-counted"); countUp(el); });
+    clearTimeout(enterTimer);
+    enterTimer = setTimeout(function () { app.classList.remove("enter"); }, 1800);
   }
 
   // Stat counters: count up to the real number, keep any suffix.
   function countUp(el) {
     if (reduced || el.getAttribute("data-counted")) return;
     el.setAttribute("data-counted", "1");
+    if (el.children.length) {   // a figure with a unit in <small>: animate only the leading number
+      var tn = el.firstChild; if (!tn || tn.nodeType !== 3) return;
+      var mm = /^([\d,]+)$/.exec(tn.nodeValue.trim()); if (!mm) return;
+      var to = Number(mm[1].replace(/,/g, "")), t0 = null;
+      (function step(ts) { if (t0 === null) t0 = ts; var q = Math.min((ts - t0) / 900, 1); tn.nodeValue = Math.round(to * (1 - Math.pow(1 - q, 3))).toLocaleString("en-CA"); if (q < 1) requestAnimationFrame(step); })(performance.now());
+      return;
+    }
     var m = /^(\$?)([\d,]+(?:\.\d+)?)(.*)$/.exec(el.textContent.trim());
     if (!m) return;
     var prefix = m[1], commas = m[2].indexOf(",") >= 0, raw = m[2].replace(/,/g, "");
     var target = parseFloat(raw), dec = (raw.split(".")[1] || "").length;
     m = [m[0], raw, m[3] || ""]; var suffix = m[2];
     if (!target) return;
-    var start = null, dur = 1100, done = false;
+    var start = null, dur = 900, done = false;
     function settle() { if (!done) { done = true; el.textContent = prefix + (commas ? Number(m[1]).toLocaleString("en-CA") : m[1]) + suffix; } }
     function frame(ts) {
       if (done) return;
@@ -1584,11 +1802,17 @@
                  title: rec.title, record_type: rec.type, source: rec.source};
       var go = function (path) {
         if (path) { row.file_path = path; rec.filePath = path; }
+        else if (rec.filePath) row.file_path = rec.filePath;
         if (file) row.file_size = file.size;
-        sb.from("evidence").insert(row).then(function (r) {
-          if (r.error && row.file_size && /file_size/.test(r.error.message || "")) { delete row.file_size; return sb.from("evidence").insert(row).then(function (r2) { if (check(r2, "the record")) toast("Record saved."); }); }
-          if (check(r, "the record")) toast("Record saved.");
-        });
+        if (rec.notes) row.notes = rec.notes;
+        var tries = 0, ins = function () {
+          sb.from("evidence").insert(row).then(function (r) {
+            var m = r.error && (r.error.message || "");
+            if (m && tries++ < 2 && (/file_size/.test(m) && row.file_size || /notes/.test(m) && row.notes)) { if (/file_size/.test(m)) delete row.file_size; if (/notes/.test(m)) delete row.notes; return ins(); }
+            if (check(r, "the record")) toast("Record saved.");
+          });
+        };
+        ins();
       };
       if (!file) return go(null);
       if (file.size > 50 * 1024 * 1024) { toast("That file is over 50 MB. The record was saved without it.", true); return go(null); }
@@ -1643,6 +1867,14 @@
     }
   };
 
+  Object.keys(persist).forEach(function (k) {
+    var fn = persist[k];
+    persist[k] = function () {
+      if (MODE === "live" && !termsOpen()) { toast("Not saved: accept the terms first.", true); return; }
+      return fn.apply(null, arguments);
+    };
+  });
+
   function liveKeywords() {
     var out = {};
     state.projects.forEach(function (p) {
@@ -1656,6 +1888,7 @@
     if (canWrite()) {
       var thr = document.getElementById("threshold");
       if (thr && !canManage()) { thr.disabled = true; var hn = thr.nextElementSibling; if (hn) hn.textContent = "Only a company admin can change the alert level."; }
+      if (TERMS && !TERMS.unlocked()) TERMS.lockUi(app);
       return;
     }
     [].forEach.call(app.querySelectorAll("form, [data-act='submit-week'], [data-act='add-record'], #ev-suggest-row, [data-needs-write]"), function (el) { el.hidden = true; el.style.display = "none"; });
@@ -1740,7 +1973,7 @@
       projects: res[2].data.map(function (p) { return {id: p.id, name: p.name, status: p.status, objective: p.objective, uncertainty: p.uncertainty, hypothesis: p.hypothesis, results: p.results}; }),
       evidence: res[3].data.map(function (e) {
         var file = e.file_path ? e.file_path.split("/").pop() : "";
-        return {id: e.id, date: localISO(new Date(e.recorded_at)), title: e.title, type: e.record_type, project: e.project_id, person: e.person_id, source: e.source, file: file, filePath: e.file_path, size: e.file_size || 0};
+        return {id: e.id, date: localISO(new Date(e.recorded_at)), title: e.title, type: e.record_type, project: e.project_id, person: e.person_id, source: e.source, file: file, filePath: e.file_path, size: e.file_size || 0, notes: e.notes || ""};
       }),
       hours: {}, history: {}, weekSubmitted: false,
       records: res[5].data.map(function (r) { return {id: r.id, label: r.label, status: r.status, note: r.note}; }),
@@ -1780,12 +2013,13 @@
     });
     if (fresh.projects[0]) fresh.open[fresh.projects[0].id] = true;
     state = fresh;
+    if (TERMS) await TERMS.load();
   }
 
   function orgCardHtml() {
     var L = GUIDE ? GUIDE.limits() : null, c = company();
     return '<a class="org-card" href="#company" title="Company profile"><span class="org-logo" aria-hidden="true">' + esc(initials(companyName())) + '</span><span class="org-txt"><span class="org-name">' + esc(companyName()) + "</span>" +
-      '<span class="org-sub">' + (L ? '<span class="tag sm">' + L.label + "</span> " : "") + "Tax year " + YEAR + (c.province ? " · " + c.province : "") + "</span></span></a>";
+      '<span class="org-sub">' + (L ? '<span class="tag sm">' + L.label + "</span> " : "") + "Tax year " + YEAR + "</span></span></a>";
   }
   function renderHeader() {
     var sw = myOrgs.length > 1 ?
@@ -1798,8 +2032,9 @@
   }
 
   function userBlock(email, roleName) {
-    return '<div class="user"><span class="avatar" aria-hidden="true">' + esc(email.charAt(0).toUpperCase()) + "</span>" +
-      '<span class="user-text"><span class="user-mail">' + esc(email) + '</span><span class="user-role">' + esc(roleName) + "</span></span>" +
+    var nm = (me && me.full_name) || email, ini = initials(nm) || email.charAt(0).toUpperCase();
+    return '<div class="user"><span class="avatar" aria-hidden="true">' + esc(ini) + '<span class="u-dot"></span></span>' +
+      '<span class="user-text"><span class="user-mail">' + esc(nm) + '</span><span class="user-role">' + esc(roleName) + (nm !== email ? " · " + esc(email) : "") + "</span></span>" +
       '<button class="icon-btn" type="button" data-act="signout" title="Sign out"><span class="sr">Sign out</span>' + icon("sign-out") + "</button></div>";
   }
 
@@ -1820,9 +2055,9 @@
       return;
     }
     hideGate(); setNav(); renderHeader();
-    var fp = document.querySelector(".foot p");
-    if (fp) fp.textContent = "This portal organizes your SR&ED records. It does not decide whether work qualifies or prepare the claim: your accountant or SR&ED advisor makes those calls.";
-    route = routeFromHash(); firstAnim = true; render(false);
+    route = routeFromHash();
+    if (TERMS) { var ent = TERMS.entry(route); if (ent !== route) { route = ent; history.replaceState(null, "", location.pathname + location.search + "#" + ent); } }
+    firstAnim = true; render(false);
     maybeWizard();
   }
 
@@ -1859,10 +2094,10 @@
     if (!teamData) { loadTeam(); return '<section class="stack"><h1 id="h-main">Team</h1><p class="lead" role="status">Loading members...</p></section>'; }
     var mem = teamData.members.map(function (m) {
       var self = m.user_id === me.id;
-      return "<li><div class=\"rl\"><span><strong>" + esc((m.profiles && (m.profiles.full_name || m.profiles.email)) || "Member") + "</strong></span>" +
+      return '<li class="mem"><div class="mem-h"><div class="rl"><span><strong>' + esc((m.profiles && (m.profiles.full_name || m.profiles.email)) || "Member") + "</strong>" + (self ? ' <span class="muted">(you)</span>' : "") + "</span>" +
         '<span class="small muted">' + esc(m.profiles ? m.profiles.email : "") + "</span></div>" +
-        '<div class="row"><span class="pill quiet">' + ROLE_LABEL[m.role] + "</span>" +
-        (self ? "" : '<button class="btn small alt" type="button" data-act="remove-member" data-id="' + m.user_id + '">Remove</button>') + "</div></li>";
+        (self ? "" : '<button class="btn small alt" type="button" data-act="remove-member" data-id="' + m.user_id + '">Remove</button>') + "</div>" +
+        '<div class="mem-tags"><span class="pill quiet">' + ROLE_LABEL[m.role] + "</span></div></li>";
     }).join("") || '<li class="muted">No members yet.</li>';
     var inv = teamData.invites.map(function (i) {
       return '<li><div class="rl"><span>' + esc(i.email) + '</span><span class="small muted">Invited as ' + ROLE_LABEL[i.role] + ", waiting for first sign-in</span></div>" +
@@ -1874,7 +2109,7 @@
     }).join("") || '<li class="muted">Nobody on the timesheet yet.</li>';
     return '<section class="stack" aria-labelledby="h-main">' +
       '<div class="stack-sm"><p class="eyebrow">Team</p><h1 id="h-main"><span class="soft">Your team.</span> Who can sign in.</h1>' +
-      '<p class="lead">Invite people by email. They get in the first time they sign in with that address.</p></div>' +
+      '<p class="lead">Invite people by email. They get in the first time they sign in with that address.</p></div>' + (TERMS ? TERMS.teamNote() : "") +
       '<div class="grid2">' +
         '<div class="card stack-sm"><h2>Members</h2><ul class="records">' + mem + "</ul>" +
           (inv ? '<h3>Waiting to sign in</h3><ul class="records">' + inv + "</ul>" : "") + "</div>" +
@@ -2158,10 +2393,10 @@
   function cmdSource() {
     var out = NAV.map(function (n) { return {kind: "Page", label: n[2], icon: NAV_ICON[n[0]], go: n[0]}; });
     state.projects.forEach(function (p) { out.push({kind: "Project", label: p.name, icon: "flask", go: "project/" + p.id}); });
-    [["File a record", "evidence", "plus"], ["Log this week’s hours", "time", "clock"], ["Log a grant or subsidy", "funding", "receipt"],
-     ["Check a project’s eligibility", "eligibility", "seal-check"], ["Estimate your credit", "claimable", "calculator"],
-     ["Change the year end", "deadlines", "calendar-blank"], ["Help and training", "", "question"], ["Guided setup", "", "rocket-launch"], ["Copy the request list", "strength", "gauge"], ["Export the binder", "export", "books"]
-    ].forEach(function (a) { out.push({kind: "Action", label: a[0], icon: a[2], go: a[1]}); });
+    [["File a record", "evidence", "plus"], ["Write meeting minutes", "evidence", "clipboard-text", "minutes"], ["Log an experiment", "evidence", "test-tube", "experiment"], ["Record a technical decision", "evidence", "lightbulb", "decision"], ["Email inbox: CC address", "inbox", "envelope"], ["Log this week’s hours", "time", "clock"], ["Log a grant or subsidy", "funding", "receipt"],
+     ["Check a project’s eligibility", "eligibility", "list-checks"], ["Credit illustration", "claimable", "calculator"],
+     ["Change the year end", "deadlines", "calendar-blank"], ["Help and training", "", "question"], ["Guided setup", "", "rocket-launch"], ["Terms acceptance", "accept", "seal-check"], ["Copy the request list", "strength", "gauge"], ["Export the binder", "export", "books"]
+    ].forEach(function (a) { out.push({kind: "Action", label: a[0], icon: a[2], go: a[1], tpl: a[3]}); });
     state.evidence.slice(-40).reverse().forEach(function (e) { out.push({kind: "Record", label: e.title, sub: e.date, icon: "files", go: "evidence"}); });
     return out;
   }
@@ -2190,6 +2425,11 @@
     cmdClose();
     if (it.label === "Help and training" && HELP) { HELP.open(); return; }
     if (it.label === "Guided setup") { openWizard(); return; }
+    if (it.tpl) {
+      var openTpl = function () { var b = app.querySelector('[data-act="drawer"][data-target="dr-evidence"]'); if (!b) return; openDrawer("dr-evidence", b); if (CAPTURE) CAPTURE.setTpl(document.getElementById("f-evidence"), it.tpl); };
+      if (route === "evidence") openTpl(); else { location.hash = "evidence"; setTimeout(openTpl, 450); }
+      return;
+    }
     if (it.open) { state.open = {}; state.open[it.open] = true; }
     if (location.hash === "#" + it.go) render(true); else location.hash = it.go;
     if (it.open) setTimeout(function () {
@@ -2208,6 +2448,7 @@
     cmdList.addEventListener("click", function (e) { var li = e.target.closest("[data-i]"); if (li) cmdGo(cmdItems[Number(li.getAttribute("data-i"))]); });
     cmd.addEventListener("click", function (e) { if (e.target.hasAttribute("data-cmd-close")) cmdClose(); });
     document.getElementById("cmdBtn").addEventListener("click", cmdOpen);
+    var gsS = document.getElementById("gsSearch"); if (gsS) gsS.addEventListener("click", function () { if (mqNarrow.matches) setSide(false); cmdOpen(); });
     document.addEventListener("keydown", function (e) {
       if ((e.metaKey || e.ctrlKey) && (e.key === "k" || e.key === "K")) { e.preventDefault(); cmd.hidden ? cmdOpen() : cmdClose(); }
     });
@@ -2267,6 +2508,12 @@
     return '<div class="pv pv-none">' + icon("file-text") + "<p><b>" + esc(name) + "</b><br>This file type can’t be previewed here. Download it to open it.</p></div>";
   }
   function closeRecord() { var d = document.getElementById("recDrawer"); if (d) { d.remove(); document.body.classList.remove("drawer-open"); } }
+  function notesHtml(t) {
+    return String(t).split(/\n\s*\n/).map(function (blk) {
+      var lines = blk.split("\n"), head = lines.length > 1 ? lines.shift() : "";
+      return '<div class="rn">' + (head ? "<b>" + esc(head) + "</b>" : "") + "<p>" + esc(lines.join("\n")).replace(/\n/g, "<br>") + "</p></div>";
+    }).join("");
+  }
   function openRecord(id) {
     var e = state.evidence.find(function (x) { return x.id === id; }); if (!e) return;
     closeRecord();
@@ -2277,14 +2524,14 @@
     if (lf) pv = previewHtml(kind, lf.url, e.file);
     else if (MODE === "live" && e.filePath) pv = '<div class="pv pv-load" id="pvSlot">' + icon(fileIcon(kind)) + "<p>Loading the file…</p></div>";
     else if (e.file) pv = '<div class="pv pv-none">' + icon(fileIcon(kind)) + "<p><b>" + esc(e.file) + "</b><br>This is a sample record, so there is no file to show. Files you add preview here straight away.</p></div>";
-    else pv = '<div class="pv pv-none">' + icon("file-text") + "<p>No file is attached to this record. The description is the record.</p></div>";
+    else pv = '<div class="pv pv-none">' + icon("file-text") + "<p>" + (e.notes ? "Written in the portal. The notes below are the record." : "No file is attached to this record. The description is the record.") + "</p></div>";
     document.body.insertAdjacentHTML("beforeend",
       '<div class="drawer rec-drawer" id="recDrawer"><div class="drawer-scrim" data-act="rec-close"></div>' +
       '<aside class="drawer-panel" role="dialog" aria-modal="true" aria-labelledby="rec-t">' +
       '<header class="drawer-head"><h2 id="rec-t">' + esc(e.title) + '</h2><button class="icon-btn" type="button" data-act="rec-close" aria-label="Close record">' + icon("x") + "</button></header>" +
       '<div class="drawer-body stack-sm">' + pv +
         '<div class="row" id="pvActions">' + (lf ? '<a class="btn alt small" href="' + esc(lf.url) + '" target="_blank" rel="noopener">' + icon("arrow-square-out") + "Open full size</a>" : "") + "</div>" +
-        '<dl class="rec-meta">' + meta + "</dl>" +
+        '<dl class="rec-meta">' + meta + "</dl>" + (e.notes ? '<div class="rec-notes">' + notesHtml(e.notes) + "</div>" : "") +
         '<p class="rec-lock small muted">' + ICON_LOCK + "Locked on " + longDate(e.date) + ". It can’t be edited or deleted.</p>" +
       "</div></aside></div>");
     document.body.classList.add("drawer-open");
@@ -2402,7 +2649,7 @@
     document.body.classList.add("drawer-open");
     setTimeout(function () { var f = el.querySelector(".wz-body input, .wz-body textarea") || el.querySelector("[data-act='wz-next']"); if (f) f.focus(); }, 40);
   }
-  function openWizard() { wiz = {step: 0, ye: state.yearEnd || yearEnd(), name: "", goal: "", pid: null}; wizRender(); }
+  function openWizard() { if (!termsOpen()) { TERMS.prompt(); return; } wiz = {step: 0, ye: state.yearEnd || yearEnd(), name: "", goal: "", pid: null}; wizRender(); }
   function closeWizard(done) {
     var el = document.getElementById("wizard"); if (el) el.remove();
     document.body.classList.remove("drawer-open");
@@ -2458,7 +2705,7 @@
     if (document.getElementById("recDrawer")) { e.preventDefault(); closeRecord(); }
   });
   function maybeWizard() {
-    if (MODE === "live" && canManage() && !wizSeen() && (!state.yearEnd || !state.projects.length)) setTimeout(openWizard, 400);
+    if (MODE === "live" && canManage() && termsOpen() && !wizSeen() && (!state.yearEnd || !state.projects.length)) setTimeout(openWizard, 400);
   }
 
   /* ---------- rail tooltips ---------- */
@@ -2482,8 +2729,10 @@
     MODE = "demo"; ROLE = "admin";
     if (data && data.state) state = data.state;
     if (liveReady() && banner) banner.querySelector("span").insertAdjacentHTML("beforeend", ' <a href="./" data-act="exit-demo" style="color:inherit">Sign in instead</a>');
-    meta.innerHTML = '<div class="user"><span class="avatar" aria-hidden="true">T</span><span class="user-text"><span class="user-mail">Demo account</span><span class="user-role">Company admin (sample)</span></span></div>';
+    meta.innerHTML = '<div class="user"><span class="avatar" aria-hidden="true">DA<span class="u-dot"></span></span><span class="user-text"><span class="user-mail">Demo account</span><span class="user-role">Company admin · sample</span></span>' +
+      '<a class="icon-btn" href="#company" title="Company profile"><span class="sr">Company profile</span>' + icon("buildings") + "</a></div>";
     route = routeFromHash();
+    if (TERMS) { var ent = TERMS.entry(route); if (ent !== route) { route = ent; history.replaceState(null, "", location.pathname + location.search + "#" + ent); } }
     firstAnim = true;
     render(false);
   }

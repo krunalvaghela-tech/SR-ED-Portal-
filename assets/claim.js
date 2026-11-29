@@ -52,7 +52,7 @@
       var s = S(), ye = h.yearEnd(), d = dates(ye, s.sbd !== false), mgr = h.canManage;
       var cards = [
         ["Tax balance due", d.balance, (s.sbd !== false ? "3 months" : "2 months") + " after year end. Interest runs on anything unpaid after this."],
-        ["T2 return due", d.t2, "6 months after year end. File the SR&ED claim with it: refunds arrive sooner."],
+        ["T2 return due", d.t2, "6 months after year end. File the SR&ED claim with it so CRA can process both together."],
         ["SR&ED reporting deadline", d.sred, "18 months after year end. The final date. CRA cannot extend it."]
       ].map(function (c, i) {
         var n = left(c[1]);
@@ -91,7 +91,7 @@
         '<div class="stack-sm"><h2>What to hand in, and when</h2><p class="lead">Ten steps from three months before year end to the final deadline. Each one links to the page where it gets done.</p></div>' +
         '<ol class="plan-tl">' + steps + "</ol>" +
         '<div class="card stack-sm"><h2>Claim years still open</h2><p class="hint">Because the deadline is 18 months, two claim years are often open at the same time. Mark each one filed when it goes in.</p>' +
-          '<div class="table-wrap"><table style="min-width:640px"><thead><tr><th>Tax year</th><th>T2 due</th><th>SR&amp;ED due</th><th class="r">Days left</th><th>Status</th><th></th></tr></thead><tbody>' + years.join("") + "</tbody></table></div></div>" +
+          '<div class="table-wrap"><table><thead><tr><th>Tax year</th><th>T2 due</th><th>SR&amp;ED due</th><th class="r">Days left</th><th>Status</th><th></th></tr></thead><tbody>' + years.join("") + "</tbody></table></div></div>" +
         '<div class="card stack-sm"><h2>How the dates are worked out</h2><ul class="plain">' +
           "<li><b>T2 return:</b> 6 months after year end. If the year ends on the last day of a month, the date is the last day of the sixth month after. Otherwise it is the same day of the sixth month.</li>" +
           "<li><b>Tax balance:</b> 2 months after year end, or 3 months for a CCPC that claims the small business deduction and whose taxable income last year was within its business limit.</li>" +
@@ -205,7 +205,7 @@
           else ctl = '<div class="seg" role="group" aria-label="' + esc(it.t) + '">' + [["yes", "In"], ["no", "Missing"], ["na", "N/A"]].map(function (o) {
               var on = v.st === o[0] || (!v.st && o[0] === "no");
               return '<button type="button" class="seg-b' + (on ? " on" : "") + '" aria-pressed="' + on + '" data-c="item" data-k="' + it.k + '" data-v="' + o[0] + '"' + (wr ? "" : " disabled") + ' data-fk="c-' + it.k + "-" + o[0] + '">' + o[1] + "</button>"; }).join("") + "</div>";
-          return '<li class="ck' + (v.na ? " na" : "") + '"><div class="ck-t"><b>' + esc(it.t) + '</b><span class="ck-w" title="Weight in the score">×' + it.w + '</span><p class="small muted">' + esc(it.h) + ' <a href="#' + it.go + '">Open</a></p></div><div class="ck-c">' + ctl + "</div></li>";
+          return '<li class="ck' + (v.na ? " na" : "") + '"><div class="ck-t"><b>' + esc(it.t) + '</b><span class="ck-w" title="Weight in the score">×' + it.w + '</span><p class="small muted">' + esc(it.h) + ' <a href="#' + it.go + '">Open</a></p></div><div class="ck-c' + (v.auto ? " auto" : "") + '">' + ctl + "</div></li>";
         }).join("");
         return '<details class="card proj ckcat"' + (ci < 2 || (x.pct != null && x.pct < 65) ? " open" : "") + '><summary><span class="sname">' + esc(c.t) + "</span>" +
           '<span class="pill ' + (x.pct == null ? "quiet" : rating(x.pct)[0]) + '">' + (x.pct == null ? "N/A" : x.pct + "%") + "</span>" + icon("arrow-right", "chev") + '</summary><div class="body">' +
@@ -214,12 +214,12 @@
           '<ul class="cks">' + items + "</ul></div></details>";
       }).join("");
       return '<section class="stack" aria-labelledby="h-main">' +
-        '<div class="stack-sm"><p class="eyebrow">Claim strength</p><h1 id="h-main"><span class="soft">Claim strength ' + sc.pct + "%.</span> " + (r[1] === "Strong" ? "Ready for your advisor." : "Here is what to collect next.") + "</h1>" +
-        '<p class="lead">For each cost you claim, CRA expects certain proof. This list asks for it, item by item, and scores how complete the claim is. Items marked automatic update from the rest of the portal.</p></div>' +
+        '<div class="stack-sm"><p class="eyebrow">Claim strength</p><h1 id="h-main"><span class="soft">Claim strength ' + sc.pct + "%.</span> " + (r[1] === "Strong" ? "Ready for your advisor to review." : "Here is what to collect next.") + "</h1>" +
+        '<p class="lead">For each cost you claim, CRA expects certain proof. This list asks for it, item by item, and scores how complete your records are. The score does not predict what CRA will decide. Items marked automatic update from the rest of the portal.</p></div>' +
         '<div class="dash-row">' +
           '<div class="card ready"><div class="ring" role="img" aria-label="Claim strength ' + sc.pct + ' percent"><svg viewBox="0 0 120 120"><circle class="ring-bg" cx="60" cy="60" r="' + R + '"/><circle class="ring-fg" cx="60" cy="60" r="' + R + '" stroke-dasharray="' + C.toFixed(1) + '" stroke-dashoffset="' + off.toFixed(1) + '" style="--c:' + C.toFixed(1) + '"/></svg>' +
             '<span class="ring-num"><b>' + sc.pct + '%</b><small>' + r[1].toLowerCase() + "</small></span></div>" +
-            '<div class="ready-body"><h2>' + r[1] + '</h2><p class="hint">85% and up is strong. 65 to 84% is fair. Below 65% the claim is at risk in a CRA review.</p></div></div>' +
+            '<div class="ready-body"><h2>' + r[1] + '</h2><p class="hint">85% and up means the records are largely complete. 65 to 84% means some are missing. Below 65%, many records a reviewer may ask for are missing.</p></div></div>' +
           '<div class="card stack-sm"><h2>By category</h2><ul class="cbars">' + bars + "</ul></div>" +
         "</div>" +
         '<div class="stack-sm">' + sections + "</div>" +
