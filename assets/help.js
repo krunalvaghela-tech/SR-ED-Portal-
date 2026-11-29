@@ -60,7 +60,7 @@
     function panel() {
       return '<div class="drawer help-drawer" id="helpDrawer"><div class="drawer-scrim" data-help-close></div>' +
         '<aside class="drawer-panel" role="dialog" aria-modal="true" aria-labelledby="help-t">' +
-        '<header class="drawer-head"><h2 id="help-t">Help and training</h2><button class="icon-btn" type="button" data-help-close aria-label="Close help">' + icon("x-circle") + "</button></header>" +
+        '<header class="drawer-head"><h2 id="help-t">Help and training</h2><button class="icon-btn" type="button" data-help-close aria-label="Close help">' + icon("x") + "</button></header>" +
         '<div class="drawer-body stack-sm">' +
           '<label class="dt-search help-search"><span class="sr">Search help</span>' + icon("magnifying-glass") + '<input type="search" id="helpQ" placeholder="Search answers, for example deadline" value="' + esc(q) + '"></label>' +
           '<div id="helpList">' + faqHtml() + "</div>" +

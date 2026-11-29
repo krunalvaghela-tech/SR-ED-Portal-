@@ -283,6 +283,45 @@
     return n <= 0 ? "Today" : n === 1 ? "Yesterday" : n < 7 ? "This week" : n < 31 ? "This month" : "Earlier";
   }
 
+  /* ---------- today's focus: the one thing to do next ---------- */
+  function focusItem() {
+    var g = gaps(), due = claimDue(), dLeft = days(TODAY, due), t2 = addMonthsCRA(yearEnd(), 6), t2Left = days(TODAY, t2);
+    var hi = g.filter(function (x) { return x.sev === "high"; });
+    if (dLeft >= 0 && dLeft <= 45) return {t: "File your SR&ED claim. It is due in " + plural(dLeft, "day", "days") + ".", d: "The deadline is " + longDate(due) + " and CRA cannot extend it.", go: "deadlines", b: "See the deadline"};
+    if (hi.length) return {t: hi[0].title + ".", d: hi[0].detail + (hi.length > 1 ? " " + plural(hi.length - 1, "more item needs", "more items need") + " attention after this." : ""), go: hi[0].go, b: hi[0].label};
+    if (t2Left >= 0 && t2Left <= 60) return {t: "Your T2 return is due in " + plural(t2Left, "day", "days") + ".", d: "File the SR&ED claim with it on " + longDate(t2) + " to get your refund sooner.", go: "deadlines", b: "See the plan"};
+    if (g.length) return {t: g[0].title + ".", d: g[0].detail, go: g[0].go, b: g[0].label};
+    return {t: "You’re up to date.", d: "File records as the work happens this week, and log hours on Monday.", go: "evidence", b: "File a record"};
+  }
+  function focusHtml() {
+    var f = focusItem();
+    return '<div class="focus"><span class="focus-ico">' + icon("target") + '</span><div class="focus-b"><p class="focus-k">Today’s focus</p><p class="focus-t">' + esc(f.t) + '</p><p class="focus-d">' + esc(f.d) + "</p></div>" +
+      '<a class="focus-btn" href="#' + f.go + '">' + esc(f.b) + ' <span aria-hidden="true">&rarr;</span></a></div>';
+  }
+
+  /* ---------- the binder, section by section ---------- */
+  function binderParts() {
+    var rc = recordCounts(), g = gaps(), c = completion();
+    var proj = state.projects.length ? state.projects.filter(function (p) { return answered(p) === 4; }).length / state.projects.length : 0;
+    return [
+      ["00", "Cover", g.length ? 1 - Math.min(1, g.length / 8) : 1, g.length ? plural(g.length, "gap", "gaps") + " open" : "No gaps", "gaps"],
+      ["01", "Projects", proj, Math.round(proj * 100) + "% written up", "projects"],
+      ["02", "Time", c.pct / 100, c.pct + "% of timesheets", "time"],
+      ["03", "Evidence", state.evidence.length ? 1 : 0, plural(state.evidence.length, "record", "records"), "evidence"],
+      ["04", "Finance", state.records.length ? rc.ok / state.records.length : 0, rc.ok + " of " + state.records.length + " on file", "funding"],
+      ["05", "Funding", 1, plural(state.funding.length, "grant", "grants") + " logged", "funding"]
+    ];
+  }
+  function binderHtml() {
+    var parts = binderParts(), avg = Math.round(parts.reduce(function (s, p) { return s + p[2]; }, 0) / parts.length * 100);
+    return '<div class="card ov-card binder-card"><div class="row between"><h2>Your ' + YEAR + ' binder</h2><a class="link-sm" href="#export">Open the binder</a></div>' +
+      '<p class="hint">Six sections, in the order a CRA reviewer reads them. ' + avg + "% complete overall.</p>" +
+      '<ol class="spine-row">' + parts.map(function (p, i) {
+        var pct = Math.round(p[2] * 100), st = pct >= 100 ? "done" : pct >= 60 ? "mid" : "low";
+        return '<li class="sp ' + st + '" style="animation-delay:' + (i * 0.06).toFixed(2) + 's"><a href="#' + p[4] + '"><span class="sp-n">' + p[0] + '</span><b>' + p[1] + '</b><span class="sp-bar" aria-hidden="true"><span style="height:' + Math.max(6, pct) + '%"></span></span><span class="sp-s">' + esc(p[3]) + "</span></a></li>";
+      }).join("") + "</ol></div>";
+  }
+
   function vOverview() {
     var g = gaps(), c = completion(), first = g[0];
     var high = g.filter(function (x) { return x.sev === "high"; }).length;
@@ -387,8 +426,9 @@
 
     return '<section class="stack ov" aria-labelledby="h-main">' +
       pageHead("Overview", heroH1, "", '<a class="btn alt" href="#evidence">' + icon("plus") + "File a record</a>" + cta) +
-      tabs + flashHtml() + setupHtml() +
+      tabs + flashHtml() + setupHtml() + focusHtml() +
       '<div class="ov-grid g1">' + minis + lineCard + strengthCard + "</div>" +
+      binderHtml() +
       '<div class="ov-grid g2">' + projectsCard + hoursCard + "</div>" +
       '<div class="ov-grid g2">' + tableCard + actCard + "</div>" +
       '<div class="ov-grid g2">' + needsCard + (GUIDE ? GUIDE.overviewCard() : "") + "</div>" +
@@ -457,7 +497,7 @@
   function drawerHtml(id, title, inner) {
     return '<div class="drawer" id="' + id + '" hidden><div class="drawer-scrim" data-act="drawer-close"></div>' +
       '<aside class="drawer-panel" role="dialog" aria-modal="true" aria-labelledby="' + id + '-t">' +
-      '<header class="drawer-head"><h2 id="' + id + '-t">' + title + '</h2><button class="icon-btn" type="button" data-act="drawer-close" aria-label="Close panel">' + icon("x-circle") + "</button></header>" +
+      '<header class="drawer-head"><h2 id="' + id + '-t">' + title + '</h2><button class="icon-btn" type="button" data-act="drawer-close" aria-label="Close panel">' + icon("x") + "</button></header>" +
       '<div class="drawer-body">' + inner + "</div></aside></div>";
   }
   function pageHead(eyebrow, h1, lead, actions) {
@@ -1019,7 +1059,7 @@
     nav.innerHTML = NAV.map(function (it) {
       var grp = NAV_GROUP[it[0]];
       return (grp ? '<p class="nav-group">' + grp + "</p>" : "") +
-        '<a class="tab" href="#' + it[0] + '" title="' + esc(it[2]) + '"' + (route === it[0] || (route === "project" && it[0] === "projects") ? ' aria-current="page"' : "") + ">" +
+        '<a class="tab" href="#' + it[0] + '" title="' + esc(it[2]) + '" data-label="' + esc(it[2]) + '"' + (route === it[0] || (route === "project" && it[0] === "projects") ? ' aria-current="page"' : "") + ">" +
         icon(NAV_ICON[it[0]]) + '<span class="tab-label">' + esc(it[2]) + "</span>" +
         (it[0] === "gaps" && n ? '<span class="count" aria-label="' + plural(n, "open gap", "open gaps") + '">' + n + "</span>" : "") +
         (GUIDE && GUIDE.locked && GUIDE.locked(it[0]) ? '<span class="tab-lock" title="Growth and Scale plans">' + icon("lock-simple") + '<span class="sr">Included in Growth and Scale</span></span>' : "") + "</a>";
@@ -2241,7 +2281,7 @@
     document.body.insertAdjacentHTML("beforeend",
       '<div class="drawer rec-drawer" id="recDrawer"><div class="drawer-scrim" data-act="rec-close"></div>' +
       '<aside class="drawer-panel" role="dialog" aria-modal="true" aria-labelledby="rec-t">' +
-      '<header class="drawer-head"><h2 id="rec-t">' + esc(e.title) + '</h2><button class="icon-btn" type="button" data-act="rec-close" aria-label="Close record">' + icon("x-circle") + "</button></header>" +
+      '<header class="drawer-head"><h2 id="rec-t">' + esc(e.title) + '</h2><button class="icon-btn" type="button" data-act="rec-close" aria-label="Close record">' + icon("x") + "</button></header>" +
       '<div class="drawer-body stack-sm">' + pv +
         '<div class="row" id="pvActions">' + (lf ? '<a class="btn alt small" href="' + esc(lf.url) + '" target="_blank" rel="noopener">' + icon("arrow-square-out") + "Open full size</a>" : "") + "</div>" +
         '<dl class="rec-meta">' + meta + "</dl>" +
@@ -2420,6 +2460,21 @@
   function maybeWizard() {
     if (MODE === "live" && canManage() && !wizSeen() && (!state.yearEnd || !state.projects.length)) setTimeout(openWizard, 400);
   }
+
+  /* ---------- rail tooltips ---------- */
+  var railTip = document.createElement("div"); railTip.className = "rail-tip"; railTip.setAttribute("aria-hidden", "true"); document.body.appendChild(railTip);
+  function tipFor(t) {
+    if (!t || appShell.getAttribute("data-side") !== "closed" || mqNarrow.matches) { railTip.classList.remove("on"); return; }
+    var r = t.getBoundingClientRect();
+    railTip.textContent = t.getAttribute("data-label") || t.title || "";
+    railTip.style.left = (r.right + 12) + "px"; railTip.style.top = (r.top + r.height / 2) + "px";
+    railTip.classList.add("on");
+  }
+  nav.addEventListener("mouseover", function (e) { tipFor(e.target.closest(".tab")); });
+  nav.addEventListener("mouseleave", function () { railTip.classList.remove("on"); });
+  nav.addEventListener("focusin", function (e) { tipFor(e.target.closest(".tab")); });
+  nav.addEventListener("focusout", function () { railTip.classList.remove("on"); });
+  document.getElementById("side").addEventListener("scroll", function () { railTip.classList.remove("on"); }, {passive: true});
 
   /* ---------- start ---------- */
   var BASE_NAV = NAV.slice();

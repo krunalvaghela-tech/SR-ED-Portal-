@@ -505,6 +505,30 @@
       try { history.replaceState(null, "", location.pathname + location.hash); } catch (e) {}
       return '<p class="flash" role="status">Thank you, your payment went through. Your plan updates here within a minute. Stripe emails your receipt.</p>';
     }
+    /* What every member can count on. Each point is something the portal actually does today. */
+    var PROMISES = [
+      ["lock-simple", "Records no one can quietly change", "Every record is dated by the server the moment it is filed, then locked. A correction is a new record, and every change to company data is kept in an audit log."],
+      ["download-simple", "Your records stay yours", "Your data belongs to your company. If you cancel, you can still sign in and download your records for 12 months."],
+      ["users", "Only the people you invite", "Each company is completely separate. Your admin decides who gets in, and advisors can read everything but change nothing."],
+      ["shield-check", "Protected in transit and at rest", "Connections are encrypted, stored files are encrypted, and evidence files are private to your company."],
+      ["eye-slash", "We never sell your data", "Your records are used only to run your portal. We don’t sell them, share them or use them for advertising."],
+      ["calendar-blank", "Deadlines worked out for you", "Every date comes from your own year end using CRA’s rules, with reminders in the portal well before each one."],
+      ["scales", "Guidance you can check", "Plain-language guidance based on CRA and official program sources, dated so you know when it was last checked."],
+      ["arrows-clockwise", "No long contracts", "Change plans or cancel at any time. Monthly plans have no term, and changes are prorated."],
+      ["text-aa", "Easy for everyone on your team", "Large, clear text, big buttons, full keyboard support, and it works on a phone at the bench or in the field."],
+      ["chat-circle-dots", "Help from real people", "Questions are answered by the KV WebDesign team, not a chatbot. Growth and Scale add live training."]
+    ];
+    var NOT_PROMISED = [
+      "We don’t decide whether your work qualifies or how much you will get back. Your accountant or SR&ED advisor makes those calls, and CRA makes the final decision.",
+      "We don’t file your claim or give tax advice.",
+      "A complete, well-kept binder makes a claim stronger and a review smoother, but no software can guarantee a CRA outcome."
+    ];
+    function promisesHtml() {
+      return '<div class="stack-sm"><h2>What we promise</h2><p class="lead">Ten things every member can count on, on every plan.</p></div>' +
+        '<ul class="promises">' + PROMISES.map(function (p, i) {
+          return '<li class="promise" style="animation-delay:' + (i * 0.04).toFixed(2) + 's"><span class="mini-ico">' + icon(p[0]) + "</span><div><b>" + esc(p[1]) + '</b><p class="small muted">' + esc(p[2]) + "</p></div></li>"; }).join("") + "</ul>" +
+        '<div class="card honest stack-sm"><h3>What we don’t promise</h3><ul class="plain">' + NOT_PROMISED.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ul></div>";
+    }
     function vPlans() {
       var yr = gs.bill === "year", st = planState(), paid = st.status === "active" || st.status === "past_due";
       var live = h.mode === "live", mgr = h.canManage;
@@ -549,6 +573,7 @@
         (h.usageHtml ? '<div class="card stack-sm use-card"><div class="row between"><h2>Your usage</h2><span class="tag">' + limits().label + "</span></div>" + h.usageHtml() +
           (h.nearLimits().length && planId() !== "scale" && planId() !== "partner" ? '<p class="use-nudge">' + icon("arrow-right") + "You are close to your " + limits().label + " limits. " + (planId() === "starter" ? "Growth gives you 50 GB, 25 people and unlimited projects." : "Scale gives you 1 TB, unlimited people and up to 3 related companies.") + "</p>" : "") + "</div>" : "") +
         '<div class="plans">' + cards + "</div>" +
+        promisesHtml() +
         '<div class="card stack-sm"><div class="row between"><h2>For accountants and SR&amp;ED advisors</h2><span class="stamp">$49 per client company / month</span></div>' +
           "<p>Manage every client’s binder from one sign-in, with read-only access to records, the audit log and binder exports. Volume pricing from 20 clients. Contact KV WebDesign to set it up.</p></div>" +
         '<div class="card stack-sm"><h2>Questions about billing</h2><ul class="plain">' +
