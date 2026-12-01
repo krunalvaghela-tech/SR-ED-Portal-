@@ -525,10 +525,10 @@
       "A complete, well-kept binder makes a claim stronger and a review smoother, but no software can guarantee a CRA outcome."
     ];
     function promisesHtml() {
-      return '<div class="stack-sm"><h2>What we promise</h2><p class="lead">Ten things every member can count on, on every plan.</p></div>' +
+      return '<div class="stack-sm"><h2><span class="soft">What we promise.</span> Ten things you can hold us to.</h2><p class="lead">On every plan, from the first day. Each one is something we can show you, not a slogan.</p></div>' +
         '<ul class="promises">' + PROMISES.map(function (p, i) {
           return '<li class="promise" style="animation-delay:' + (i * 0.04).toFixed(2) + 's"><span class="mini-ico">' + icon(p[0]) + "</span><div><b>" + esc(p[1]) + '</b><p class="small muted">' + esc(p[2]) + "</p></div></li>"; }).join("") + "</ul>" +
-        '<div class="card honest stack-sm"><h3>What we don’t promise</h3><ul class="plain">' + NOT_PROMISED.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ul></div>";
+        '<div class="card honest stack-sm"><h3>Being straight with you: what we don’t promise</h3><p class="small muted">Knowing where the limits are is more useful than another list of claims.</p><ul class="plain">' + NOT_PROMISED.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ul></div>";
     }
     function vPlans() {
       var yr = gs.bill === "year", st = planState(), paid = st.status === "active" || st.status === "past_due";
