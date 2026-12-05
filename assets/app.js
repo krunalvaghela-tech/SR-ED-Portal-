@@ -1202,7 +1202,7 @@
     out.push(cur);
     return out.filter(function (x) { return x.items.length; });
   }
-  var DOTS = ["#EC6745", "#E9B44C", "#5FB49C", "#8BA6E9", "#D98AB8", "#9AC1BC"];
+  var DOTS = ["#D4A13F", "#6C9BD2", "#5FB49C", "#C98B6B", "#8FA3BD", "#7FB8C9"];
   function renderSideExtras() {
     var sp = document.getElementById("sideProjects");
     if (sp) {
