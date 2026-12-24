@@ -250,8 +250,8 @@
       var m = document.getElementById("gl-main");
       if (m) {
         var a = m.querySelector(".gl-lesson"); if (a && !h.reduced) a.classList.add("tabin");
-        var top = m.getBoundingClientRect().top + window.scrollY - 88;
-        if (window.scrollY > top) window.scrollTo({top: top, behavior: h.reduced ? "auto" : "smooth"});
+        m.style.scrollMarginTop = "96px";
+        if (m.getBoundingClientRect().top < 88) m.scrollIntoView({block: "start", behavior: h.reduced ? "auto" : "smooth"});
         var hd = m.querySelector("h2"); if (hd) { hd.setAttribute("tabindex", "-1"); hd.focus({preventScroll: true}); }
       }
     }

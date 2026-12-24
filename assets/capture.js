@@ -75,7 +75,7 @@
       form.elements.tpl.value = k;
       [].forEach.call(form.querySelectorAll(".tpl-b"), function (b) { var on = b.getAttribute("data-tpl") === k; b.classList.toggle("on", on); b.setAttribute("aria-checked", String(on)); });
       [].forEach.call(form.querySelectorAll("[data-tpl-sec]"), function (s) { s.hidden = s.getAttribute("data-tpl-sec") !== k; });
-      [].forEach.call(form.querySelectorAll(".tpl-quick"), function (s) { s.hidden = k !== "quick"; });
+      [].forEach.call(form.querySelectorAll(".tpl-quick"), function (s) { s.hidden = k !== "quick" || (s.id === "ev-suggest-row" && !s.querySelector("[data-pid]")); });
       var sub = form.querySelector("[data-fk='ev-add']"); if (sub) sub.firstChild.nodeValue = k === "quick" ? "File it " : "File " + TPL[k].label.toLowerCase() + " ";
     }
     document.addEventListener("click", function (e) {
@@ -168,7 +168,7 @@
     function opt(list, sel, vk, lk) { return list.map(function (x) { var v = vk ? x[vk] : x, l = lk ? x[lk] : x; return '<option value="' + esc(v) + '"' + (v === sel ? " selected" : "") + ">" + esc(l) + "</option>"; }).join(""); }
     function itemHtml(m) {
       var s = suggest(m), body = esc(m.body), short = body.length > 260 ? body.slice(0, 260).replace(/\s+\S*$/, "") + "…" : body;
-      var head = '<header class="ib-h"><span class="ib-av" aria-hidden="true">' + esc(initials(m.from)) + '</span><div class="ib-from"><b>' + esc(m.from) + '</b> <span class="small muted">' + esc(m.fromEmail) + "</span>" +
+      var head = '<header class="ib-h">' + (h.mark ? h.mark(m.from) : "") + '<div class="ib-from"><b>' + esc(m.from) + '</b> <span class="small muted">' + esc(m.fromEmail) + "</span>" +
         '<span class="small muted ib-to">To: ' + esc(m.to) + (address() ? " · CC: records address" : "") + "</span></div>" +
         '<span class="stamp lock ib-when" title="Dated when it arrived. The date can’t be changed">' + h.lockIcon + when(m.received) + "</span></header>";
       var files = (m.files || []).length ? '<div class="ib-files">' + m.files.map(function (f) { return '<span class="file-chip">' + icon("paperclip") + "<span>" + esc(f) + "</span></span>"; }).join("") + "</div>" : "";

@@ -360,7 +360,7 @@
         return '<li><label class="check"><input type="checkbox" data-g="fq" data-s="' + esc(g.slug) + '" value="' + i + '"' + (on ? " checked" : "") + ' data-fk="g-fq-' + esc(g.slug) + "-" + i + '"><span>' + esc(x) + "</span></label></li>";
       }).join("");
       var n = (b.eligibility || []).length, m = met.length;
-      return '<details class="card proj fguide"' + (open ? " open" : "") + '><summary><span class="sname">' + esc(g.title) + '</span><span class="pill quiet">' + esc(g.kind) + "</span>" + icon("arrow-right", "chev") + "</summary>" +
+      return '<details class="card proj fguide"' + (open ? " open" : "") + '><summary><span class="sname">' + esc(g.title) + '</span><span class="pill quiet">' + esc(g.kind) + "</span>" + icon("caret-down", "chev") + "</summary>" +
         '<div class="body"><p class="lead" style="font-size:17px">' + esc(b.summary || "") + "</p>" +
         '<div class="fg-grid"><div class="stack-sm"><div class="row between"><h3>Do you qualify?</h3><span class="stamp" id="fq-' + esc(g.slug) + '">' + m + " of " + n + " met</span></div>" +
           '<p class="hint">Tick each statement that is true for your company.</p><ul class="checks">' + elig + "</ul></div>" +
@@ -434,7 +434,7 @@
       var news = NEWS.map(function (n) { return '<li class="news-i"><span class="stamp">' + n.d + "</span><div><b>" + esc(n.t) + "</b><p>" + esc(n.b) + "</p></div></li>"; }).join("");
       var tests = QUESTIONS.map(function (q, i) { return '<li class="q"><span class="q-n">' + (i + 1) + '</span><div class="q-b"><p class="q-t">' + esc(q.t) + '</p><p class="hint">' + esc(q.d) + "</p></div></li>"; }).join("");
       var ex = EXAMPLES.map(function (x, i) {
-        return '<details class="card proj"' + (i === 0 ? " open" : "") + '><summary><span class="sname">' + esc(x.t) + "</span>" + icon("arrow-right", "chev") + '</summary><div class="body">' +
+        return '<details class="card proj"' + (i === 0 ? " open" : "") + '><summary><span class="sname">' + esc(x.t) + "</span>" + icon("caret-down", "chev") + '</summary><div class="body">' +
           "<p>" + esc(x.who) + '</p><dl class="exdl"><dt>Uncertainty</dt><dd>' + esc(x.u) + "</dd><dt>Experiments</dt><dd>" + esc(x.w) + "</dd><dt>Advancement</dt><dd>" + esc(x.a) + '</dd><dt class="not">Not SR&amp;ED</dt><dd>' + esc(x.n) + "</dd></dl></div></details>";
       }).join("");
       var myths = MYTHS.map(function (m) {

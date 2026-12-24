@@ -40,6 +40,11 @@
     var p = (window.SRED_ICONS || {})[name];
     return p ? '<svg class="ico' + (cls ? " " + cls : "") + '" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true">' + p + "</svg>" : "";
   }
+  // Solid icons for the menu, the tabs and the top bar.
+  function solid(name, cls) {
+    var p = (window.SRED_SOLID || {})[name], b = p ? '<path d="' + p + '"/>' : (window.SRED_ICONS || {})[name];
+    return b ? '<svg class="ico' + (cls ? " " + cls : "") + '" viewBox="0 0 256 256" fill="currentColor" fill-rule="evenodd" aria-hidden="true">' + b + "</svg>" : "";
+  }
   function words(s) { var t = String(s || "").trim(); return t ? t.split(/\s+/).length : 0; }
   // CRA deadline rule: if the year end is the last day of a month, a deadline n months
   // later is the last day of that month; otherwise it is the same day of that month.
@@ -74,17 +79,17 @@
         {id:"sam", name:"Sam B.", role:"Lab technician", payroll:40}
       ],
       projects: [
-        {id:"p1", name:"Low-power mesh for remote sensors", status:"Active", photo:"assets/photos/sensor-board.jpg",
+        {id:"p1", name:"Low-power mesh for remote sensors", status:"Active",
           objective:"Keep a field sensor network reporting for 12 months on one battery pack at -30 °C.",
           uncertainty:"Known mesh protocols drop packets when radios sleep long enough to hit the power target. No published method we found meets both limits.",
           hypothesis:"A time-slotted schedule with adaptive slot length can keep delivery above 98% at the target power draw.",
           results:"Test run 3 (Sep 11): 96.4% delivery at target power. Slot adaptation under revision for run 4."},
-        {id:"p2", name:"Grain bin level from one camera", status:"Active", photo:"assets/photos/grain-bins.jpg",
+        {id:"p2", name:"Grain bin level from one camera", status:"Active",
           objective:"Estimate grain level in a bin from a single camera image to within 5%.",
           uncertainty:"Dust, glare and uneven grain surfaces defeat standard depth and edge methods. Unclear whether one low-cost camera is enough.",
           hypothesis:"A model trained on augmented bin images, plus a fixed lighting ring, can reach the 5% target.",
           results:""},
-        {id:"p3", name:"Battery thermal model for cold starts", status:"Active", photo:"assets/photos/battery-test.jpg",
+        {id:"p3", name:"Battery thermal model for cold starts", status:"Active",
           objective:"Predict battery pack temperature during cold starts to protect the cells.",
           uncertainty:"Existing thermal models assume steady ambient conditions and do not capture heat flow inside our enclosure.",
           hypothesis:"A lumped model with enclosure-specific coefficients, fitted from chamber tests, predicts pack temperature within 2 °C.",
@@ -264,10 +269,12 @@
   /* ---------- views ---------- */
   /* ---------- small shared visuals ---------- */
   function initials(name) { return String(name || "?").replace(/\(.*\)/, "").trim().split(/\s+/).slice(0, 2).map(function (w) { return w.charAt(0).toUpperCase(); }).join(""); }
-  function avatarSm(name) {
-    var h = 0; String(name || "").split("").forEach(function (c) { h = (h * 31 + c.charCodeAt(0)) % 3; });
-    return '<span class="av av' + h + '" aria-hidden="true">' + esc(initials(name)) + "</span>";
+  // A person's initial on a square of their own colour, the same everywhere in the portal.
+  function mark(name, cls) {
+    var h = 0; String(name || "").split("").forEach(function (c) { h = (h * 6 + c.charCodeAt(0)) % 9973; });
+    return '<span class="mk mk' + (h % 5) + (cls ? " " + cls : "") + '" aria-hidden="true">' + esc(initials(name).charAt(0) || "?") + "</span>";
   }
+  function avatarSm(name) { return mark(name, "sm"); }
   function fileChip(e) {
     if (!e.file) return "";
     return '<span class="file-chip">' + icon(fileIcon(fileKind(e.file, localFiles[e.id] && localFiles[e.id].type))) + "<span>" + esc(e.file) + "</span></span>";
@@ -351,7 +358,7 @@
 
     // what to do, most urgent first
     var needs = g.slice(0, 5).map(function (x, i) {
-      return '<li><span class="bdot' + (x.sev === "high" ? " hi" : "") + '" aria-hidden="true"></span><div><b>' + esc(x.title) + '</b><span class="small muted">' + esc(x.detail) + '</span></div><a class="btn small' + (i ? " alt" : "") + '" href="#' + x.go + '"' + (x.open ? ' data-open="' + x.open + '"' : "") + ">" + esc(x.label) + "</a></li>";
+      return '<li><span class="bdot' + (x.sev === "high" ? " hi" : "") + '" aria-hidden="true"></span><div><b><span class="sr">' + (x.sev === "high" ? "Urgent: " : "Soon: ") + "</span>" + esc(x.title) + '</b><span class="small muted">' + esc(x.detail) + '</span></div><a class="btn small alt" href="#' + x.go + '"' + (x.open ? ' data-open="' + x.open + '"' : "") + ">" + esc(x.label) + "</a></li>";
     }).join("");
     var needsCard = '<section class="sec" aria-labelledby="h-todo"><div class="row between"><h2 id="h-todo">To do</h2>' + (g.length ? '<a class="link-sm" href="#gaps">' + (g.length > 5 ? "See all " + g.length : "See all") + "</a>" : "") + "</div>" +
       (needs ? '<ul class="needs">' + needs + "</ul>" : '<p>You’re up to date. File new records as the work happens, and log hours each Monday.</p>') + "</section>";
@@ -369,9 +376,11 @@
       return '<li class="' + (i === top1 ? "hb-top" : i === hrs.length - 1 ? "other" : "") + '"><span class="hb-n" title="' + esc(r[0]) + '">' + esc(r[0]) + '</span><span class="hb-t" aria-hidden="true"><span style="width:' + Math.max(2, r[1] / hmax * 100).toFixed(0) + '%"></span></span><span class="hb-v num">' + fmt(r[1]) + " h</span></li>";
     }).join("") + "</ul>";
     var recentCard = '<section class="sec" aria-labelledby="h-rec"><div class="row between"><h2 id="h-rec">Latest records</h2><a class="link-sm" href="#evidence">All records</a></div>' +
-      historyHtml(state.evidence.slice().sort(function (a, b) { return a.date < b.date ? 1 : -1; }).slice(0, 6), {photos: true}) + "</section>";
+      historyHtml(state.evidence.slice().sort(function (a, b) { return a.date < b.date ? 1 : -1; }).slice(0, 6), {project: true}) + "</section>";
     var go = function (h, t) { return '<a href="#' + h + '">' + t + "</a>"; };
+    var nd = [["Tax year ends", yearEnd()], ["T2 return due", t2], ["SR&amp;ED claim due", due]].filter(function (d) { return d[1] >= TODAY; })[0];
     var rail = '<aside class="rail" aria-label="Your claim at a glance">' +
+      (nd ? noteHtml("Next date", "In " + plural(days(TODAY, nd[1]), "day", "days"), nd[0] + " on " + longDate(nd[1]) + ".") : "") +
       dlHtml("Your claim", [strength == null ? null : [go("strength", "Claim strength"), strength + "%"], pk == null ? null : [go("package", "Claim package"), pk + "% ready"], [go("evidence", "Records on file"), String(state.evidence.length)], ["Added this month", String(monthN)]]) +
       dlHtml("Dates", [["Tax year ends", longDate(yearEnd())], ["T2 return due", longDate(t2)], ["SR&amp;ED claim due", longDate(due)], left >= 0 ? ["Time left", plural(left, "day", "days")] : null], '<a class="link-sm" href="#deadlines">All dates</a>') +
       '<section class="dcol"><div class="row between"><h2>R&amp;D hours</h2><a class="link-sm" href="#time">Timesheets</a></div><p class="hint">Week of ' + longDate(WEEK_OF) + "</p>" + hb + "</section></aside>";
@@ -382,17 +391,19 @@
       "</section>";
   }
 
-  // One project in a list: photo, name in full, what is on file, what is left.
-  function projectRow(pr) {
-    var s = projectStats(pr), st = pr.status || "Active";
-    return '<li><a class="prow" href="#project/' + pr.id + '">' + projPic(pr, "md") + '<span class="prow-t"><b>' + esc(pr.name) + "</b><span>" + plural(s.recs.length, "record", "records") + (s.last ? ", last on " + longDate(s.last) : "") + "</span></span>" +
-      '<span class="pill ' + (st !== "Active" ? "quiet" : s.lines === 3 ? "good" : "warn") + '">' + (st !== "Active" ? esc(st) : s.lines === 3 ? "Written up" : plural(3 - s.lines, "answer", "answers") + " to write") + "</span></a></li>";
+  // One project in a list: its name in full, what is on file, what is left.
+  function projectPill(s, st) {
+    return '<span class="pill ' + (st !== "Active" ? "quiet" : s.lines === 3 ? "good" : "warn") + '">' + (st !== "Active" ? esc(st) : s.lines === 3 ? "Written up" : plural(3 - s.lines, "answer", "answers") + " to write") + "</span>";
   }
-  function projectCard(pr) {
-    var s = projectStats(pr), st = pr.status || "Active";
-    return '<a class="pcard" href="#project/' + pr.id + '">' + projPic(pr, "lg") + '<span class="pcard-b"><b>' + esc(pr.name) + '</b><span class="pill ' + (s.lines === 3 ? "good" : "warn") + '">' +
-      (s.lines === 3 ? "Written up" : plural(3 - s.lines, "answer", "answers") + " to write") + "</span>" +
-      '<span class="pcard-d"><span>Records</span><span>' + s.recs.length + '</span><span>Last record</span><span>' + (s.last ? longDate(s.last) : "None yet") + "</span><span>Hours this week</span><span>" + fmt(s.hrs) + "</span>" + (st === "Active" ? "" : "<span>Status</span><span>" + esc(st) + "</span>") + "</span></span></a>";
+  function projectRow(pr) {
+    var s = projectStats(pr);
+    return '<li><a class="prow" href="#project/' + pr.id + '"><span class="prow-t"><b>' + esc(pr.name) + "</b><span>" + plural(s.recs.length, "record", "records") + (s.last ? ", last on " + longDate(s.last) : "") + "</span></span>" + projectPill(s, pr.status || "Active") + "</a></li>";
+  }
+  // The Projects page: one line for each project, with its figures in columns.
+  function projectLine(pr) {
+    var s = projectStats(pr), st = pr.status || "Active", c = function (l, v) { return '<span class="pl-c"><span class="pl-k">' + l + "</span>" + v + "</span>"; };
+    return '<li><a class="pline" href="#project/' + pr.id + '"><span class="pl-n">' + projPic(pr, "md") + "<b>" + esc(pr.name) + "</b></span>" +
+      c("Records", s.recs.length) + c("Last record", s.last ? longDate(s.last) : "None yet") + c("Hours this week", fmt(s.hrs)) + '<span class="pl-c pl-s"><span class="pl-k">Status</span>' + projectPill(s, st) + "</span></a></li>";
   }
 
   /* ---------- overview panels ---------- */
@@ -418,28 +429,37 @@
     return '<section class="dcol"><div class="row between"><h2>' + title + "</h2>" + (link || "") + '</div><dl class="dv">' + rows.filter(Boolean).map(function (r) {
       return "<div><dt>" + r[0] + "</dt><dd>" + r[1] + "</dd></div>"; }).join("") + "</dl></section>";
   }
-  // Records as a dated history, newest first.
+  // A short note at the top of a details column.
+  function noteHtml(title, label, text) {
+    return '<section class="dcol"><h2>' + title + '</h2><div class="note"><span class="note-l">' + label + "</span><p>" + text + "</p></div></section>";
+  }
+  // Records as a dated history, newest first: who filed what, then when.
   function historyHtml(list, o) {
     var day = "", out = "";
     list.forEach(function (e) {
       var mo = e.date.slice(0, 7);
       if (mo !== day) { out += (day ? "</ol>" : "") + '<h3 class="hs-d">' + new Date(mo + "-15T12:00:00Z").toLocaleDateString("en-CA", {month: "long", year: "numeric", timeZone: "UTC"}) + '</h3><ol class="hs">'; day = mo; }
       var w = person(e.person).name;
-      out += "<li>" + (o && o.photos ? projPic(project(e.project), "sm") : '<span class="pic none sm" aria-hidden="true">' + esc(initials(w)) + "</span>") +
-        '<div><button class="rec-link" type="button" data-act="rec" data-id="' + esc(e.id) + '">' + esc(e.title) + '</button><span class="hs-s">' +
-        esc((o && o.photos ? project(e.project).name + ", " : e.type + ", ") + w) + '</span></div><span class="hs-t">' + longDate(e.date) + "</span></li>";
+      out += "<li>" + mark(w) + '<div><p class="hs-w"><b>' + esc(w) + '</b> filed <button class="rec-link" type="button" data-act="rec" data-id="' + esc(e.id) + '">' + esc(e.title) + '</button></p><span class="hs-s">' +
+        longDate(e.date) + ", " + esc(o && o.project ? project(e.project).name : e.type) + "</span></div></li>";
     });
     return out ? out + "</ol>" : '<p class="hint">No records yet. The first one you file shows here.</p>';
   }
-  /* ---------- project photos: the company's own, or the project's initials until it adds one ---------- */
+  /* ---------- project photos: only ever the company's own. Nothing is shown until it adds one ---------- */
   function photoOf(pr) {
     var v = String((pr && pr.photo) || "");
-    return /^assets\/photos\/[\w-]+\.jpg$/.test(v) || /^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(v) ? v : "";
+    return /^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(v) ? v : "";
   }
   function projPic(pr, cls) {
     var v = photoOf(pr);
-    return v ? '<span class="pic ' + cls + '"><img src="' + v + '" alt="" width="960" height="640" decoding="async"></span>' :
-      '<span class="pic none ' + cls + '" aria-hidden="true">' + esc(initials(pr.name)) + "</span>";
+    return v ? '<span class="pic ' + cls + '"><img src="' + v + '" alt="" width="960" height="640" decoding="async"></span>' : "";
+  }
+  function photoHtml(pr) {
+    var v = photoOf(pr);
+    if (!v && !canWrite()) return "";
+    return '<section class="dcol"><h2>Photo</h2>' + (v ? projPic(pr, "lg") : '<p class="hint">Optional. Add one of your own to help people recognize the project.</p>') +
+      (canWrite() ? '<div class="row ph-act"><label class="btn alt small" for="proj-photo">' + (v ? "Change photo" : "Add a photo") + '</label><input class="sr" type="file" id="proj-photo" accept="image/*" data-pid="' + pr.id + '" data-fk="proj-photo">' +
+        (v ? '<button class="linkbtn" type="button" data-act="photo-remove" data-pid="' + pr.id + '">Remove photo</button>' : "") + "</div>" : "") + "</section>";
   }
   function setProjectPhoto(pid, file) {
     var pr = state.projects.find(function (p) { return p.id === pid; });
@@ -457,6 +477,11 @@
     im.onerror = function () { URL.revokeObjectURL(url); toast("That photo couldn’t be opened. Try a JPG or PNG.", true); };
     im.src = url;
   }
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest && e.target.closest('[data-act="photo-remove"]'); if (!b || !canWrite()) return;
+    var pr = state.projects.find(function (p) { return p.id === b.getAttribute("data-pid"); }); if (!pr) return;
+    pr.photo = null; persist.projectField(pr.id, "photo", null); render(); toast("Photo removed.");
+  });
   document.addEventListener("change", function (e) {
     var t = e.target;
     if (t && t.id === "proj-photo" && t.files && t.files[0]) setProjectPhoto(t.getAttribute("data-pid"), t.files[0]);
@@ -627,7 +652,7 @@
 
   /* ---------- projects list ---------- */
   function vProjects() {
-    var cards = state.projects.map(projectCard).join("");
+    var lines = state.projects.map(projectLine).join("");
     var Lp = GUIDE ? GUIDE.limits() : null, activeN = state.projects.filter(function (p) { return (p.status || "Active") === "Active"; }).length;
     var form = !canAddProject() ? '<div class="stack-sm"><p>' + esc(projectLimitMsg()) + '</p><div class="row"><a class="btn" href="#plans">See Growth and Scale</a></div></div>' :
       '<form class="form" id="f-project" novalidate>' +
@@ -639,7 +664,7 @@
         '<button class="btn" type="button" data-act="drawer" data-target="dr-project" data-needs-write>New project</button>',
         [activeN + " active", plural(state.evidence.length, "record", "records"), Lp && isFinite(Lp.projects) ? Lp.label + " plan: up to " + Lp.projects + " active projects" : ""]) +
       flashHtml() +
-      (state.projects.length ? '<div class="pcards wide">' + cards + "</div>"
+      (state.projects.length ? '<div class="plines"><div class="pl-h" aria-hidden="true"><span>Project</span><span>Records</span><span>Last record</span><span>Hours this week</span><span>Status</span></div><ul>' + lines + "</ul></div>"
         : '<div class="card empty stack-sm"><h2>No projects yet.</h2><p class="hint">Add the first project you are working on. The binder starts filling in from there.</p><div class="row"><button class="btn" type="button" data-act="drawer" data-target="dr-project">Add a project</button></div></div>') +
       drawerHtml("dr-project", "New project", form) +
       "</section>";
@@ -647,21 +672,21 @@
 
   /* ---------- one project, with tabs ---------- */
   var curProject = null;
-  var PTABS = [["overview", "Overview"], ["t661", "CRA answers"], ["evidence", "Records"], ["boxes", "Evidence boxes"], ["time", "Hours"]];
+  var PTABS = [["overview", "Overview", "squares-four"], ["t661", "CRA answers", "chat-circle-dots"], ["evidence", "Records", "files"], ["boxes", "Evidence boxes", "check-circle"], ["time", "Hours", "clock"]];
   function vProject() {
     var pr = state.projects.find(function (p) { return p.id === curProject; });
     if (!pr) return '<section class="stack" aria-labelledby="h-main"><div class="card empty stack-sm"><h1 id="h-main">Project not found.</h1><p class="hint">It may have been removed, or the link is from another company.</p><p><a class="btn alt" href="#projects">Back to projects</a></p></div></section>';
     var s = projectStats(pr), tab = state.ptab || "overview", a = answered(pr);
-    var tabs = '<div class="ptabs" role="tablist" aria-label="Project sections">' + PTABS.map(function (t) {
+    var tabs = '<div class="ptabs tabs-5" role="tablist" aria-label="Project sections">' + PTABS.map(function (t) {
       var on = t[0] === tab;
-      return '<button type="button" role="tab" class="ptab' + (on ? " on" : "") + '" aria-selected="' + on + '" data-act="ptab" data-tab="' + t[0] + '" data-fk="ptab-' + t[0] + '">' + t[1] +
+      return '<button type="button" role="tab" class="ptab' + (on ? " on" : "") + '" aria-selected="' + on + '" data-act="ptab" data-tab="' + t[0] + '" data-fk="ptab-' + t[0] + '">' + solid(t[2]) + "<span>" + t[1] + "</span>" +
         (t[0] === "evidence" ? ' <span class="ptab-n">' + s.recs.length + "</span>" : t[0] === "t661" ? ' <span class="ptab-n">' + s.lines + "/3</span>" : "") + "</button>";
     }).join("") + "</div>";
     var ppl = state.people.map(function (p) { return [p.name, Number((state.hours[p.id] || {})[pr.id]) || 0]; }).filter(function (x) { return x[1] > 0; }).sort(function (x, y) { return y[1] - x[1]; });
     var projRail = function () {
-      return '<aside class="rail" aria-label="Project details"><div class="ph-pic">' + projPic(pr, "lg") + (canWrite() ? '<label class="ph-chg" for="proj-photo">' + (photoOf(pr) ? "Change photo" : "Add a photo") + '</label><input class="sr" type="file" id="proj-photo" accept="image/*" data-pid="' + pr.id + '" data-fk="proj-photo">' : "") + "</div>" +
+      return '<aside class="rail" aria-label="Project details">' +
         dlHtml("Details", [["Status", esc(pr.status || "Active")], ["CRA answers written", s.lines + " of 3"], ["Records on file", String(s.recs.length)], ["Last record", s.last ? longDate(s.last) : "None yet"], s.age === null ? null : ["Days since then", String(s.age)]]) +
-        dlHtml("Hours this week", ppl.length ? ppl.map(function (x) { return [esc(x[0]), fmt(x[1]) + " h"]; }).concat([["<b>Total</b>", "<b>" + fmt(s.hrs) + " h</b>"]]) : [["No hours logged yet", ""]], '<a class="link-sm" href="#time">Timesheets</a>') + "</aside>";
+        dlHtml("Hours this week", ppl.length ? ppl.map(function (x) { return [esc(x[0]), fmt(x[1]) + " h"]; }).concat([["<b>Total</b>", "<b>" + fmt(s.hrs) + " h</b>"]]) : [["No hours logged yet", ""]], '<a class="link-sm" href="#time">Timesheets</a>') + photoHtml(pr) + "</aside>";
     };
     var body = "";
     if (tab === "overview") {
@@ -701,10 +726,11 @@
         '<div class="table-wrap"><table class="dt" id="t-ptime"><thead><tr><th data-sort="text">Person</th><th class="r" data-sort="num">On this project</th><th class="r">Total week</th><th class="r">Share</th></tr></thead><tbody>' + rows + "</tbody></table></div></div>";
     }
     return '<section class="stack" aria-labelledby="h-main">' +
-      pageHead("Project", esc(pr.name), "", (canWrite() ? '<label class="sr" for="pstatus">Project status</label><select id="pstatus" class="status-sel" data-pstatus="' + pr.id + '" data-fk="pstatus">' +
-          ["Active", "Paused", "Closed"].map(function (o) { return "<option" + ((pr.status || "Active") === o ? " selected" : "") + ">" + o + "</option>"; }).join("") + "</select>" : "") +
+      pageHead("Project", esc(pr.name), "", (canWrite() ? '<span class="st-ctl" data-v="' + esc(pr.status || "Active") + '"><label class="sr" for="pstatus">Project status</label><select id="pstatus" class="status-sel" data-pstatus="' + pr.id + '" data-fk="pstatus">' +
+          ["Active", "Paused", "Closed"].map(function (o) { return "<option" + ((pr.status || "Active") === o ? " selected" : "") + ">" + o + "</option>"; }).join("") + "</select></span>" : "") +
+        (ppl.length ? '<button class="who-ctl" type="button" data-act="ptab" data-tab="time" title="People with hours on this project this week">' + mark(ppl[0][0], "sm") + "<span>" + esc(ppl[0][0]) + (ppl.length > 1 ? " + " + (ppl.length - 1) : "") + "</span></button>" : "") +
         (tab !== "evidence" ? '<button class="btn" type="button" data-act="drawer" data-target="dr-evidence" data-needs-write>Add a record</button>' : ""),
-        [plural(s.recs.length, "record", "records"), s.last ? "Last record " + longDate(s.last) : "No records yet", fmt(s.hrs) + " hours this week", s.lines + " of 3 CRA answers written"]) +
+        [plural(s.recs.length, "record", "records"), s.last ? "Last record " + longDate(s.last) : "No records yet", fmt(s.hrs) + " hours this week"]) +
       flashHtml() + tabs + '<div class="ptab-body" role="tabpanel">' + body + "</div>" +
       (tab !== "evidence" ? drawerHtml("dr-evidence", "Add a record", evidenceForm(pr.id)) : "") +
       "</section>";
@@ -1058,6 +1084,7 @@
 
   /* ---------- email inbox and record forms (assets/capture.js) ---------- */
   var CAPTURE = window.SRED_CAPTURE ? window.SRED_CAPTURE({
+    mark: mark,
     esc: esc, icon: icon, longDate: longDate, pageHead: function (a, b, c, d, e) { return pageHead(a, b, c, d, e); }, flashHtml: function () { return flashHtml(); },
     get state() { return state; }, get mode() { return MODE; }, get today() { return TODAY; }, get orgId() { return orgId; }, get sb() { return sb; }, get route() { return route; },
     companyName: function () { return companyName(); }, render: function (f) { render(f); }, toast: function (t, b) { toast(t, b); }, uuid: function () { return uuid(); }, lockIcon: ICON_LOCK,
@@ -1126,7 +1153,6 @@
     ["Learn", [["SR&ED guide", "book-open-text", ["learn", "eligibility", "claimable", "programs"]], ["Portal guide", "graduation-cap", ["portal-guide"]]]],
     ["Account", [["All companies", "buildings", ["companies"]], ["Company", "buildings", ["company", "team", "plans", "terms"]]]]
   ];
-  function navIcon(name) { return '<svg class="ico" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true">' + ((window.SRED_ICONS || {})[name] || "") + "</svg>"; }
   function menuGroups() {
     var by = {}, used = {};
     NAV.forEach(function (n) { by[n[0]] = n; });
@@ -1140,6 +1166,8 @@
   }
   function isLocked(k) { return !!((GUIDE && GUIDE.locked && GUIDE.locked(k)) || (PACKAGE && PACKAGE.locked(k))); }
   function lockHtml(k) { return isLocked(k) ? '<span class="tab-lock" title="Growth and Scale plans">' + icon("lock-simple") + '<span class="sr">Included in Growth and Scale</span></span>' : ""; }
+  var TAB_ICON = {evidence: "files", inbox: "envelope", funding: "receipt", equipment: "flask", deadlines: "calendar-blank", approval: "seal-check", strength: "gauge", package: "clipboard-text", export: "books",
+    learn: "book-open-text", eligibility: "scales", claimable: "check-circle", programs: "hand-coins", company: "buildings", team: "users", plans: "credit-card", terms: "scroll"};
   // Tabs for pages that share a menu entry, placed under the page title.
   function pageTabs() {
     var fam = null;
@@ -1149,8 +1177,8 @@
     if (!head) { head = h1.parentElement; if (head.classList.contains("stack-sm")) head.classList.add("page-head"); }
     if (!fam || !head.classList.contains("page-head")) return;
     var ib = CAPTURE ? CAPTURE.newCount() : 0;
-    head.insertAdjacentHTML("afterend", '<nav class="xtabs" aria-label="' + esc(fam.label) + '">' + fam.pages.map(function (p) {
-      return '<a class="xtab" href="#' + p[0] + '"' + (p[0] === route ? ' aria-current="page"' : "") + "><span>" + esc(p[2]) + "</span>" + (p[0] === "inbox" && ib ? '<span class="count" aria-label="' + plural(ib, "email", "emails") + ' to review">' + ib + "</span>" : "") + lockHtml(p[0]) + "</a>";
+    head.insertAdjacentHTML("afterend", '<nav class="xtabs tabs-' + fam.pages.length + '" aria-label="' + esc(fam.label) + '">' + fam.pages.map(function (p) {
+      return '<a class="xtab" href="#' + p[0] + '"' + (p[0] === route ? ' aria-current="page"' : "") + ">" + solid(TAB_ICON[p[0]]) + "<span>" + esc(p[2]) + "</span>" + (p[0] === "inbox" && ib ? '<span class="count" aria-label="' + plural(ib, "email", "emails") + ' to review">' + ib + "</span>" : "") + lockHtml(p[0]) + "</a>";
     }).join("") + "</nav>");
   }
   function quickOpen(kind) {
@@ -1176,7 +1204,7 @@
     nav.innerHTML = menuGroups().map(function (g, i) {
       return '<div class="mg" role="group" aria-labelledby="mg-' + i + '"><p class="mg-l" id="mg-' + i + '">' + esc(g.label) + "</p>" + g.items.map(function (m) {
         var k = m.pages[0][0], on = m.pages.some(function (p) { return p[0] === route; }) || (route === "project" && k === "projects");
-        return '<a class="tab" href="#' + k + '"' + (on ? ' aria-current="page"' : "") + ">" + navIcon(m.icon) + '<span class="tab-label">' + esc(m.label) + "</span>" +
+        return '<a class="tab" href="#' + k + '"' + (on ? ' aria-current="page"' : "") + ">" + solid(m.icon) + '<span class="tab-label">' + esc(m.label) + "</span>" +
           (k === "gaps" ? badge(n, plural(n, "thing", "things") + " to do") : k === "evidence" ? badge(ib, plural(ib, "email", "emails") + " to review") : "") + "</a>";
       }).join("") + "</div>";
     }).join("");
@@ -1188,6 +1216,8 @@
     if (chips) chips.innerHTML = '<span class="chip">' + icon("calendar-blank") + "Tax year " + YEAR + "</span>" +
       '<span class="chip strong" title="SR&amp;ED reporting deadline: 18 months after the year end">' + icon("clock") + "Claim due " + longDate(claimDue()) + "</span>";
     if (typeof updateBell === "function") updateBell();
+    var mv = document.querySelector("#sideMeta .avatar"), mb = document.getElementById("meIni");
+    if (mb) mb.textContent = mv ? mv.textContent : "";
     var gd = document.getElementById("greetDate"), gt = document.getElementById("greetTitle"), uc = document.getElementById("userChip");
     if (gd) gd.textContent = longDate(TODAY);
     if (gt) gt.textContent = companyName();
@@ -1200,6 +1230,9 @@
     if (so && (MODE === "demo" || (myOrgs.length <= 1 && ROLE !== "kv"))) so.innerHTML = orgCardHtml();
   }
 
+  // On a computer the white panel scrolls inside the frame; on a phone the page itself scrolls.
+  var mainCol = document.querySelector(".main-col");
+  function pageTop(smooth) { var o = {top: 0, behavior: smooth ? "smooth" : "auto"}; mainCol.scrollTo(o); window.scrollTo(o); }
   function render(moveFocus) {
     var fk = document.activeElement && document.activeElement.getAttribute && document.activeElement.getAttribute("data-fk");
     renderNav();
@@ -1213,7 +1246,7 @@
     firstAnim = false;
     if (moveFocus) {
       try { app.focus({preventScroll: true}); } catch (e) { app.focus(); }
-      window.scrollTo(0, 0);
+      pageTop();
     } else if (fk) {
       var el = app.querySelector('[data-fk="' + fk + '"]') || document.querySelector('[data-fk="' + fk + '"]');
       if (el) el.focus();
@@ -1497,10 +1530,14 @@
     }
     var os = document.getElementById("openSide"); if (os) os.setAttribute("aria-expanded", String(open));
     scrim.hidden = !(open && mqNarrow.matches);
+    // The sample note sits at the foot of the menu, or above the page when the menu is out of sight.
+    var bn = document.querySelector(".banner"), home = open && !mqNarrow.matches ? document.querySelector(".gs-bottom") : document.querySelector(".main-col");
+    if (bn && home && bn.parentElement !== home) home.insertBefore(bn, home.firstChild);
     if (remember && !mqNarrow.matches) { try { localStorage.setItem("sred-side", open ? "open" : "closed"); } catch (e) {} }
   }
   function initSide() {
     [].forEach.call(document.querySelectorAll("[data-icon]"), function (el) { el.outerHTML = icon(el.getAttribute("data-icon")); });
+    [].forEach.call(document.querySelectorAll("[data-solid]"), function (el) { el.outerHTML = solid(el.getAttribute("data-solid")); });
     var pref = sidePref();
     setSide(mqNarrow.matches ? false : pref ? pref === "open" : window.innerWidth >= 1100, false);
   }
@@ -1583,10 +1620,10 @@
 
   // Back to top: shown once the banner scrolls away.
   var toTop = document.getElementById("toTop");
-  var sentinel = document.getElementById("top-sentinel");
-  if (toTop && sentinel && "IntersectionObserver" in window) {
-    new IntersectionObserver(function (en) { toTop.classList.toggle("show", !en[0].isIntersecting); }, {rootMargin: "400px 0px 0px 0px"}).observe(sentinel);
-    toTop.addEventListener("click", function () { window.scrollTo({top: 0, behavior: reduced ? "auto" : "smooth"}); });
+  if (toTop) {
+    var topCheck = function () { toTop.classList.toggle("show", Math.max(window.scrollY, mainCol.scrollTop) > 700); };
+    window.addEventListener("scroll", topCheck, {passive: true}); mainCol.addEventListener("scroll", topCheck, {passive: true});
+    toTop.addEventListener("click", function () { pageTop(!reduced); });
   }
 
   // Custom cursor and magnetic buttons: mouse users only.
@@ -1824,7 +1861,7 @@
     shell.hidden = true; banner.hidden = true;
     document.querySelector(".foot").hidden = true;
     gate.hidden = false;
-    gate.innerHTML = '<div class="gate-brand"><span class="brand-mark">' + document.querySelector(".brand-mark").innerHTML + '</span><span>SR&amp;ED Records</span></div>' + html;
+    gate.innerHTML = '<div class="gate-brand"><span class="brand-mark">' + solid("shield-check") + '</span><span>SR&amp;ED Records</span></div>' + html;
     var f = gate.querySelector("input, button, a"); if (f) f.focus();
   }
   function hideGate() { gate.hidden = true; gate.innerHTML = ""; shell.hidden = false; document.querySelector(".foot").hidden = false; }
@@ -2411,6 +2448,14 @@
     bellPop.addEventListener("click", function (e) { if (e.target.closest("a")) bellToggle(false); });
     document.addEventListener("click", function (e) { if (!bellPop.hidden && !e.target.closest(".bell-wrap")) bellToggle(false); });
     document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !bellPop.hidden) { bellToggle(false); bellBtn.focus(); } });
+  }
+
+  var meBtn = document.getElementById("meBtn"), mePop = document.getElementById("mePop");
+  function meToggle(show) { mePop.hidden = !show; meBtn.setAttribute("aria-expanded", String(show)); }
+  if (meBtn) {
+    meBtn.addEventListener("click", function () { meToggle(mePop.hidden); });
+    document.addEventListener("click", function (e) { if (!mePop.hidden && (!e.target.closest(".me-wrap") || e.target.closest("#mePop a, #mePop button"))) meToggle(false); });
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !mePop.hidden) { meToggle(false); meBtn.focus(); } });
   }
 
   document.addEventListener("keydown", function (e) {

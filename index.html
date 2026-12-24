@@ -7,12 +7,11 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;display=swap">
-<meta name="theme-color" content="#0b0f14">
-<link rel="stylesheet" href="assets/app.css?v=20261224j">
-<link rel="stylesheet" href="assets/kv.css?v=20261224j">
+<meta name="theme-color" content="#20253f">
+<link rel="stylesheet" href="assets/app.css?v=20261224k">
+<link rel="stylesheet" href="assets/kv.css?v=20261224k">
 </head>
 <body>
-<span id="top-sentinel" aria-hidden="true"></span>
 <div id="gate" class="gate" hidden></div>
 
 <div class="app" id="appShell" data-side="open">
@@ -26,7 +25,7 @@
       </div>
       <nav class="tabs" id="nav" aria-label="Binder sections"></nav>
       <div class="gs-bottom">
-        <div class="side-foot meta" id="sideMeta"></div>
+        <p class="side-by">Powered by <a href="https://www.kvwebdesigninc.com" target="_blank" rel="noopener">KV WebDesign</a></p>
       </div>
     </div>
   </aside>
@@ -44,10 +43,12 @@
       <button class="icon-btn back-btn" id="backBtn" type="button" title="Go back"><span class="sr">Go back</span><span data-icon="arrow-left"></span></button>
       <button class="search-pill" id="cmdBtn" type="button" aria-haspopup="dialog"><span data-icon="magnifying-glass"></span><span class="tool-label">Search</span></button>
       <div class="top-tools">
-        <button class="icon-btn tool-icon" id="helpBtn" type="button" aria-haspopup="dialog" title="Help"><span class="sr">Help</span><span data-icon="question"></span></button>
-        <div class="bell-wrap"><button class="icon-btn" id="bellBtn" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="bellPop" title="Notifications"><span class="sr">Notifications</span><span data-icon="bell"></span><span class="bell-n" id="bellN" hidden></span></button>
+        <button class="icon-btn tool-icon" id="helpBtn" type="button" aria-haspopup="dialog" title="Help"><span class="sr">Help</span><span data-solid="question"></span></button>
+        <div class="bell-wrap"><button class="icon-btn" id="bellBtn" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="bellPop" title="Notifications"><span class="sr">Notifications</span><span data-solid="bell"></span><span class="bell-n" id="bellN" hidden></span></button>
           <div class="bell-pop" id="bellPop" hidden></div></div>
-        
+        <span class="tt-line" aria-hidden="true"></span>
+        <div class="me-wrap"><button class="me-btn" id="meBtn" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="mePop" title="Your account"><span class="sr">Your account</span><span class="me-ini" id="meIni" aria-hidden="true"></span></button>
+          <div class="me-pop" id="mePop" hidden><div class="meta" id="sideMeta"></div></div></div>
       </div>
     </header>
     <div class="shell">
@@ -55,7 +56,6 @@
     </div>
     <footer class="foot">
       <p>This portal stores and organizes your SR&amp;ED records and helps you prepare for CRA’s questions. It does not decide whether work qualifies, prepare or file the claim, or promise any credit, refund or review outcome. Your company is responsible for its claim; work with your accountant or SR&amp;ED advisor. <a href="#terms">Terms of use</a></p>
-      <p>Sample photos are stand-ins from Wikimedia Commons, cropped: <a href="https://commons.wikimedia.org/wiki/File:Antenna_(23381527355).jpg" target="_blank" rel="noopener">circuit board</a> by Billie Grace Ward (<a href="https://creativecommons.org/licenses/by/2.0/" target="_blank" rel="noopener">CC BY 2.0</a>), <a href="https://commons.wikimedia.org/wiki/File:Grain_Bins_-_panoramio_(5).jpg" target="_blank" rel="noopener">grain bins</a> by Corey Coyle (<a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC BY 3.0</a>), <a href="https://commons.wikimedia.org/wiki/File:Lithium-ion_coin_cell_batteries_in_laboratory_testing_fixture.jpg" target="_blank" rel="noopener">battery test</a> by Chingo K (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>).</p>
     </footer>
   </div>
 </div>
@@ -70,16 +70,16 @@
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js" defer></script>
-<script src="config.js?v=20261224j" defer></script>
-<script src="assets/icons.js?v=20261224j" defer></script>
-<script src="assets/guide.js?v=20261224j" defer></script>
-<script src="assets/help.js?v=20261224j" defer></script>
-<script src="assets/claim.js?v=20261224j" defer></script>
-<script src="assets/package.js?v=20261224j" defer></script>
-<script src="assets/records.js?v=20261224j" defer></script>
-<script src="assets/training.js?v=20261224j" defer></script>
-<script src="assets/terms.js?v=20261224j" defer></script>
-<script src="assets/capture.js?v=20261224j" defer></script>
-<script src="assets/app.js?v=20261224j" defer></script>
+<script src="config.js?v=20261224k" defer></script>
+<script src="assets/icons.js?v=20261224k" defer></script>
+<script src="assets/guide.js?v=20261224k" defer></script>
+<script src="assets/help.js?v=20261224k" defer></script>
+<script src="assets/claim.js?v=20261224k" defer></script>
+<script src="assets/package.js?v=20261224k" defer></script>
+<script src="assets/records.js?v=20261224k" defer></script>
+<script src="assets/training.js?v=20261224k" defer></script>
+<script src="assets/terms.js?v=20261224k" defer></script>
+<script src="assets/capture.js?v=20261224k" defer></script>
+<script src="assets/app.js?v=20261224k" defer></script>
 </body>
 </html>
