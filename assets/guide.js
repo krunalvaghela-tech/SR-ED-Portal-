@@ -57,7 +57,7 @@
       {n: "01", t: "Labour", rule: "100% of the SR&ED share of wages",
        what: "Wages for employees directly engaged in SR&ED: the hands-on work plus direct support, such as a technician running tests.",
        ex: "A controls engineer spends 60% of her week on the cold-weather battery tests. 60% of her salary goes in.",
-       go: "time", goT: "Weekly time keeps this exact"},
+       go: "time", goT: "Open Timesheets"},
       {n: "02", t: "Materials", rule: "Consumed or transformed in the work",
        what: "Materials used up or destroyed in testing, or turned into a prototype that is no longer usable for anything else.",
        ex: "Battery cells destroyed in a −40°C chamber, sheet metal for a test enclosure.",
@@ -65,7 +65,7 @@
       {n: "03", t: "Overhead", rule: "Proxy: 55% of labour, or actual costs",
        what: "Incremental costs directly attributable to the SR&ED work. Most small companies use the proxy: 55% of the SR&ED labour, with no receipts to track.",
        ex: "$200,000 of SR&ED wages adds $110,000 of proxy overhead.",
-       go: "funding", goT: "Payroll lives in Finance"},
+       go: "funding", goT: "Open Costs and grants"},
       {n: "04", t: "Contracts", rule: "80% of the contract amount",
        what: "SR&ED work done in Canada by a Canadian contractor on your behalf, at arm’s length. The contract should name the technical work.",
        ex: "A $50,000 contract to design and test a sensor housing adds $40,000.",
@@ -73,7 +73,7 @@
       {n: "05", t: "Third-party payments", rule: "80% of the payment",
        what: "Payments to colleges, universities and research institutes for SR&ED, such as an RRC Polytech research centre running your tests.",
        ex: "$25,000 paid to an RRC centre for climatic chamber testing adds $20,000.",
-       go: "funding", goT: "Log it in Finance"},
+       go: "funding", goT: "Open Costs and grants"},
       {n: "06", t: "Leases and capital equipment", rule: "Used 90% or more for SR&ED", isNew: true,
        what: "New equipment acquired after December 15, 2024 and used 90% or more for SR&ED. Equipment used more than half the time, but under 90%, earns a smaller shared-use credit over two years. Land, buildings and leasehold interests are out, and used equipment earns no credit.",
        ex: "A climatic test chamber bought new in 2026 and used only for the battery project.",
@@ -150,8 +150,8 @@
     ];
 
     /* ---------- shared bits ---------- */
-    function head(eyebrow, h1, lead) {
-      return '<div class="stack-sm"><h1 id="h-main">' + h1 + "</h1>" + (lead ? '<p class="lead">' + lead + "</p>" : "") + "</div>";
+    function head(eyebrow, h1, lead, facts) {
+      return '<div class="page-head"><div class="ph-main"><h1 id="h-main">' + h1 + "</h1>" + (facts ? '<ul class="facts"><li>' + facts.join("</li><li>") + "</li></ul>" : "") + (lead ? '<p class="lead">' + lead + "</p>" : "") + "</div></div>";
     }
     var NOTE = '<p class="hint">General information from CRA pages, Bill C-15 (in law since March 26, 2026) and the RRC Polytech SR&amp;ED workshop (Deloitte), checked December 24, 2026. Rates and rules change, and proposals may not become law. Your accountant or SR&amp;ED advisor decides what you claim.</p>';
 
@@ -162,24 +162,24 @@
       var flags = (e.flags || []).length;
       var level, title, body;
       if (e.q1 === "no" || e.q3 === "no" || e.canada === "no") {
-        level = "crit"; title = "Unlikely to qualify as described.";
+        level = "crit"; title = "Unlikely to qualify as described";
         body = e.canada === "no" ? "SR&ED covers work done in Canada. Work done outside Canada generally does not count." :
                e.q1 === "no" ? "Without a technological uncertainty, the work is standard practice. That is the first test, and the one most claims fail." :
                "SR&ED needs a systematic investigation: a hypothesis, tests and analysis. Trial and error without a plan is hard to support.";
       } else if (answered === 5 && ans.every(function (a) { return a === "yes"; }) && e.canada === "yes") {
-        level = "good"; title = flags ? "A strong candidate, with parts to leave out." : "A strong candidate.";
+        level = "good"; title = flags ? "A strong candidate, with parts to leave out" : "A strong candidate";
         body = flags ? "The core work fits all five tests. Keep the excluded work below out of the claim and log its hours as non-R&D." :
-               "The work fits all five tests. Write the T661 lines on the project sheet while the details are fresh, then show this to your advisor.";
+               "The work fits all five tests. Answer CRA’s three questions on the project page while the details are fresh, then show this to your advisor.";
       } else {
-        level = "warn"; title = answered < 5 ? "Keep going: " + (5 - answered) + " to answer." : "Possible, with work.";
+        level = "warn"; title = answered < 5 ? (answered ? "Keep going: " : "") + (5 - answered) + " questions to answer" : "Possible, with work";
         body = "Each “not sure” is something to settle with your advisor. Most of them are fixed with better records.";
       }
       var steps = [];
       if (e.q1 && e.q1 !== "yes") steps.push(["Write down what you could not do with known methods. Search what is already public first.", "learn", "Standard practice"]);
-      if (e.q2 && e.q2 !== "yes") steps.push(["Write the hypothesis as one sentence you can test, before the next experiment.", "projects", "Open the project sheet"]);
+      if (e.q2 && e.q2 !== "yes") steps.push(["Write the hypothesis as one sentence you can test, before the next experiment.", "projects", "Open your projects"]);
       if (e.q3 && e.q3 !== "yes") steps.push(["Plan each test: what you change, what you measure, what result proves the idea wrong.", "learn", "The method"]);
       if (e.q4 && e.q4 !== "yes") steps.push(["Describe what you learned about the technology, including what failed.", "projects", "T661 line 246"]);
-      if (e.q5 && e.q5 !== "yes") steps.push(["File records as the work happens. Dated evidence is what makes a claim stand up.", "evidence", "File a record"]);
+      if (e.q5 && e.q5 !== "yes") steps.push(["File records as the work happens. Dated evidence is what makes a claim stand up.", "evidence", "Add a record"]);
       var flagList = FLAGS.filter(function (f) { return (e.flags || []).indexOf(f[0]) >= 0; });
       var pct = Math.round(answered / 5 * 100);
       return '<div class="card verdict v-' + level + '" aria-live="polite"><div class="row between"><span class="pill ' + level + '">' +
@@ -208,8 +208,8 @@
         return '<li><label class="check"><input type="checkbox" data-g="flag" value="' + f[0] + '"' + (on ? " checked" : "") + ' data-fk="g-flag-' + f[0] + '"><span>' + esc(f[1]) + "</span></label></li>";
       }).join("");
       return '<section class="stack" aria-labelledby="h-main">' +
-        head("Eligibility check", '<span class="soft">Does your project qualify?</span> Five questions, in plain words.',
-          "CRA asks the same five questions about every project. Answer them for one project at a time. It takes about three minutes, and nothing is sent anywhere.") +
+        head("Eligibility check", "Eligibility check",
+          "CRA asks the same five questions about every project. Answer them for one project at a time. It takes about three minutes, and your answers stay here.") +
         '<div class="elig">' +
           '<div class="stack">' +
             '<div class="card stack-sm"><h2>First, the basics</h2><p class="q-t">Was the work done in Canada?</p>' + seg("canada", e.canada, YN) +
@@ -283,14 +283,14 @@
     function vClaimable() {
       var s = gs.est || estDefaults();
       var cats = CATS.map(function (c) {
-        return '<article class="cat card' + (c.isNew ? " is-new" : "") + '"><div class="row between"><span class="cat-n">' + c.n + "</span>" +
-          (c.isNew ? '<span class="pill crit">New</span>' : "") + "</div><h2>" + esc(c.t) + '</h2><p class="cat-rule">' + esc(c.rule) + "</p>" +
+        return '<article class="cat card' + (c.isNew ? " is-new" : "") + '"><div class="row between"><h2>' + esc(c.t) + "</h2>" +
+          (c.isNew ? '<span class="pill good">New</span>' : "") + '</div><p class="cat-rule">' + esc(c.rule) + "</p>" +
           "<p>" + esc(c.what) + '</p><p class="cat-ex"><b>Example.</b> ' + esc(c.ex) + '</p><a class="row-link" href="#' + c.go + '">' + icon("arrow-right") + esc(c.goT) + "</a></article>";
       }).join("");
       var provOpts = PROVINCES.map(function (p) { return '<option value="' + p[0] + '"' + (s.prov === p[0] ? " selected" : "") + ">" + esc(p[1]) + " (" + esc(p[2]) + ")" + "</option>"; }).join("");
       return '<section class="stack" aria-labelledby="h-main">' +
-        head("What you can claim", '<span class="soft">What you can claim.</span> Six kinds of cost, explained.',
-          "SR&amp;ED pays back part of what you spend on eligible work: wages, materials, overhead, contracts, research payments and, again, equipment. Each has its own rule.") +
+        head("What you can claim", "What you can claim",
+          "SR&amp;ED pays back part of what you spend on eligible work. There are six kinds of cost, and each has its own rule.") +
         '<div class="cats">' + cats + "</div>" +
         (!allows("estimator") ? upsell("Credit illustration", "Try the arithmetic on your own costs, with federal and provincial rates and grants taken off. It is an illustration, not a promise. Included in Growth and Scale.") :
         '<div class="stack-sm"><h2>Credit illustration</h2><p class="lead">Put in this tax year’s SR&amp;ED spending to see how the published rates apply. The numbers update as you type and stay on this device only.</p></div>' +
@@ -387,7 +387,7 @@
     }
     function lockedPrograms() {
       return '<section class="stack" aria-labelledby="h-main">' +
-        head("Other funding", '<span class="soft">Grants and credits beyond SR&amp;ED.</span> On Growth and Scale.',
+        head("Other funding", "Other funding",
           "Find out which programs your company qualifies for, what to prepare, and how to apply, step by step. This is part of the Growth and Scale plans.") +
         '<div class="card lock-card stack-sm"><div class="row between"><h2>What you get</h2>' + icon("lock-simple", "lock-big") + "</div>" +
           '<ul class="ticks">' + ["Eligibility checklists for each program", "Documents to prepare, program by program", "Step-by-step application guides with contacts", "Deadline alerts, such as the Clean Technology ITC retroactive date", "How each grant affects your SR&ED claim"].map(function (x) { return "<li>" + icon("check-circle") + "<span>" + x + "</span></li>"; }).join("") + "</ul>" +
@@ -405,15 +405,15 @@
         ["Defined grants and faster write-offs", "Set amounts or accelerated tax deductions for prescribed investments."],
         ["Negotiated grants or incentives", "Agreed case by case, based on jobs created or capital invested."],
         ["Accessible loans", "Low-interest loans with deferred repayment plans."]
-      ].map(function (t, i) { return '<li><span class="cat-n">0' + (i + 1) + "</span><b>" + t[0] + '</b><span class="small muted">' + t[1] + "</span></li>"; }).join("");
+      ].map(function (t, i) { return '<li><b>' + t[0] + '</b><span class="small muted">' + t[1] + "</span></li>"; }).join("");
       var cards = PROGRAMS.map(function (p) {
         var due = p.due ? '<p class="due"><span class="chip strong">' + icon("clock") + (left >= 0 ? left + " days left" : "Date passed") + "</span> " + esc(p.dueT) + ": " + h.longDate(p.due) + "</p>" : "";
         return '<article class="card prog stack-sm"><p class="eyebrow">' + esc(p.kind) + "</p><h2>" + esc(p.t) + '</h2><p class="prog-big"><b class="num">' + esc(p.big) + "</b> " + esc(p.sub) + "</p>" + due +
           '<ul class="plain">' + p.pts.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ul></article>";
       }).join("");
       return '<section class="stack" aria-labelledby="h-main">' +
-        head("Other funding", '<span class="soft">Other funding.</span> SR&amp;ED isn’t your only option.',
-          "Grants, other tax credits and loans can fund the same growth. Most reduce what you claim under SR&amp;ED, so every dollar you get goes in Costs and grants.") +
+        head("Other funding", "Other funding",
+          "Grants, tax credits and loans that can work alongside SR&amp;ED. Most reduce what you claim, so log every one under Costs and grants.") +
         '<ul class="types">' + types + "</ul>" +
         (left >= 0 && left <= 120 ? '<div class="flash">Clean Technology ITC: the key retroactive filing date is ' + h.longDate(CLEAN_TECH_DUE) + ", " + left + " days from today. If you bought electric or hydrogen equipment since March 28, 2023, ask your advisor this week.</div>" : "") +
         '<div class="progs">' + cards + "</div>" +
@@ -445,12 +445,12 @@
         ["Capture the approach", "What alternatives, hypotheses or possible solutions did you consider?", "projects", "Project sheet"],
         ["Record the experiments", "Tests, parameters changed, results, failures and surprises.", "evidence", "Evidence"],
         ["Write what you learned", "What did each result tell you? What changed next? What did you learn about the technology?", "projects", "T661 line 246"],
-        ["Connect people and costs", "Who did the work, when, and the time, materials and contractor costs.", "time", "Weekly time"]
-      ].map(function (d, i) { return '<li><span class="cat-n">0' + (i + 1) + "</span><div><b>" + d[0] + '</b><p class="small muted">' + d[1] + '</p><a class="row-link" href="#' + d[2] + '">' + icon("arrow-right") + d[3] + "</a></div></li>"; }).join("");
+        ["Connect people and costs", "Who did the work, when, and the time, materials and contractor costs.", "time", "Open Timesheets"]
+      ].map(function (d, i) { return '<li><div><b>' + d[0] + '</b><p class="small muted">' + d[1] + '</p><a class="row-link" href="#' + d[2] + '">' + icon("arrow-right") + d[3] + "</a></div></li>"; }).join("");
       var sec = function (id, title, inner) { return '<section class="card stack-sm g-sec" id="' + id + '" tabindex="-1"><h2>' + title + "</h2>" + inner + "</section>"; };
       return '<section class="stack" aria-labelledby="h-main">' +
-        head("SR&amp;ED guide", '<span class="soft">Everything about SR&amp;ED,</span> in plain words.',
-          "The rules, the tests, real examples from Manitoba industry and the changes since 2024. Written for owners and engineers, not tax specialists.") +
+        head("SR&amp;ED guide", "SR&amp;ED guide",
+          "How the program works, what counts and what changed since 2024. Written for owners and engineers, not tax specialists.") +
         '<nav class="toc" aria-label="On this page">' + toc + "</nav>" +
         sec("g-new", "What’s new in SR&amp;ED", '<ul class="news">' + news + "</ul>") +
         sec("g-what", "What SR&amp;ED is",
@@ -484,11 +484,11 @@
     /* ---------- membership ---------- */
     var PLANS = [
       {id: "starter", t: "Starter", m: 79, y: 790, who: "A small team with its first SR&ED project.",
-       f: ["1 company, up to 5 people", "3 active projects", "Evidence locker, 5 GB", "Weekly time and gap alerts", "Eligibility check, SR&ED guide and help answers"], no: ["Claim package, credit illustration and binder export", "Other funding programs and application guides", "Live training and onboarding"]},
+       f: ["1 company, up to 5 people", "3 active projects", "5 GB of storage", "Timesheets and reminders", "Eligibility check, SR&ED guide and help answers"], no: ["Claim package, credit illustration and binder export", "Other funding programs and application guides", "Live training and onboarding"]},
       {id: "growth", t: "Growth", m: 199, y: 1990, best: true, who: "Companies claiming every year.",
-       f: ["Up to 25 people", "Unlimited projects", "Evidence locker, 50 GB", "Other funding: eligibility and how to apply", "Onboarding session and monthly SR&ED training", "Claim package for your advisor (Form T661 layout)", "Credit illustration and binder export", "1 free advisor seat (view only)", "Email support"]},
+       f: ["Up to 25 people", "Unlimited projects", "50 GB of storage", "Other funding: eligibility and how to apply", "Onboarding session and monthly SR&ED training", "Claim package for your advisor (Form T661 layout)", "Credit illustration and binder export", "1 free advisor seat (view only)", "Email support"]},
       {id: "scale", t: "Scale", m: 449, y: 4490, who: "Larger R&D teams and groups of companies.",
-       f: ["Unlimited people", "Up to 3 related companies", "Evidence locker, 1 TB", "Other funding: eligibility and how to apply", "Team training, claim walkthrough and funding coaching", "Audit log export", "Priority support"]}
+       f: ["Unlimited people", "Up to 3 related companies", "1 TB of storage", "Other funding: eligibility and how to apply", "Team training, claim walkthrough and funding coaching", "Audit log export", "Priority support"]}
     ];
     var STATUS = {trialing: "free trial", active: "active", past_due: "payment overdue", unpaid: "unpaid", canceled: "cancelled",
                   incomplete: "payment not finished", incomplete_expired: "payment not finished", paused: "paused"};
@@ -525,10 +525,10 @@
       "A complete, well-kept binder makes a claim stronger and a review smoother, but no software can guarantee a CRA outcome."
     ];
     function promisesHtml() {
-      return '<div class="stack-sm"><h2><span class="soft">What we promise.</span> Ten things you can hold us to.</h2><p class="lead">On every plan, from the first day. Each one is something we can show you, not a slogan.</p></div>' +
+      return '<div class="stack-sm"><h2>What we promise</h2><p class="lead">Ten things you get on every plan, from the first day.</p></div>' +
         '<ul class="promises">' + PROMISES.map(function (p, i) {
-          return '<li class="promise" style="animation-delay:' + (i * 0.04).toFixed(2) + 's"><span class="mini-ico">' + icon(p[0]) + "</span><div><b>" + esc(p[1]) + '</b><p class="small muted">' + esc(p[2]) + "</p></div></li>"; }).join("") + "</ul>" +
-        '<div class="card honest stack-sm"><h3>Being straight with you: what we don’t promise</h3><p class="small muted">Knowing where the limits are is more useful than another list of claims.</p><ul class="plain">' + NOT_PROMISED.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ul></div>";
+          return '<li class="promise"><div><b>' + esc(p[1]) + '</b><p class="small muted">' + esc(p[2]) + "</p></div></li>"; }).join("") + "</ul>" +
+        '<div class="card honest stack-sm"><h3>What we don’t promise</h3><ul class="plain">' + NOT_PROMISED.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ul></div>";
     }
     function vPlans() {
       var yr = gs.bill === "year", st = planState(), paid = st.status === "active" || st.status === "past_due";
@@ -561,8 +561,8 @@
       }
       var manage = live && mgr && portalLink() && (paid || st.status === "canceled") ? '<button class="btn alt small" type="button" data-g="manage" data-fk="g-manage">Manage billing and invoices</button>' : "";
       return '<section class="stack" aria-labelledby="h-main">' +
-        head("Membership", '<span class="soft">Membership.</span> Clear plans, honest pricing.',
-          "Every plan includes the full binder, locked evidence and the eligibility tools. Prices are in Canadian dollars, plus tax. Pay yearly and get two months free.") +
+        head("Membership", "Membership",
+          "Prices are in Canadian dollars, plus tax. Pay yearly and get two months free.") +
         paidFlash() +
         (live ? "" : '<div class="card row between demo-prev"><div><p class="eyebrow">Demo only</p><p class="small muted">See the portal the way each plan sees it. Try Starter, then open Other funding.</p>' +
           '<p style="margin-top:8px"><button class="btn alt small" type="button" data-g="onboard-preview">Preview company onboarding</button></p></div>' +

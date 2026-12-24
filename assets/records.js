@@ -89,10 +89,10 @@
     // compact strip of the five boxes (project overview tab)
     function boxesStrip(pr) {
       var data = boxData(pr);
-      return '<div class="card stack-sm"><div class="row between"><h2>Evidence boxes</h2><button class="linkbtn" type="button" data-act="ptab" data-tab="boxes">Open the boxes</button></div>' +
+      return '<section class="sec"><div class="row between"><h2>Evidence boxes</h2><button class="linkbtn" type="button" data-act="ptab" data-tab="boxes">Open the boxes</button></div>' +
         '<ol class="box-strip">' + data.map(function (d) {
           return '<li class="box-' + d.level + '"><span class="bs-n" aria-hidden="true">' + d.b.n + '</span><span class="bs-t">' + d.b.t + '</span><span class="bs-c">' + levelHtml(d.level) + '<span class="small muted">' + h.plural(d.items.length, "record", "records") + "</span></span></li>";
-        }).join("") + "</ol></div>";
+        }).join("") + "</ol></section>";
     }
 
     /* ---------- CRA review prep ---------- */
@@ -139,7 +139,7 @@
     function vReview() {
       loadNotes();
       var s = st(), projs = s.projects;
-      if (!projs.length) return '<section class="stack" aria-labelledby="h-main">' + h.pageHead("CRA review prep", '<span class="soft">Nothing to prepare yet.</span> Add a project first.', "", '<a class="btn" href="#projects">Add a project</a>') + "</section>";
+      if (!projs.length) return '<section class="stack" aria-labelledby="h-main">' + h.pageHead("CRA review", "CRA review", "Add a project first. Then we’ll show you what CRA is likely to ask.", '<a class="btn" href="#projects">Add a project</a>') + "</section>";
       var pid = projs.some(function (p) { return p.id === s.rvProject; }) ? s.rvProject : projs[0].id;
       var pr = projs.find(function (p) { return p.id === pid; });
       var bd = {}; boxData(pr).forEach(function (d) { bd[d.b.k] = d; });
@@ -164,9 +164,9 @@
         return hrs ? '<li><span class="who">' + esc(p.name) + '</span><span class="small muted">' + esc(p.role) + " &middot; " + h.fmt(hrs) + " h this week</span></li>" : "";
       }).join("");
       return '<section class="stack" aria-labelledby="h-main">' +
-        h.pageHead("CRA review prep", '<span class="soft">If CRA asks.</span> We’ll help you be ready.',
-          "Every claim goes through CRA’s risk assessment, and some are selected for review. These are the issues CRA says its reviewers raise. Draft your answers here and keep the evidence for each one in the right box.",
-          '<a class="btn alt" href="#export">' + icon("books") + "Review binder</a>") +
+        h.pageHead("CRA review", "CRA review",
+          "CRA selects some claims for review. These are the questions its reviewers say they ask. Draft your answers now, while the work is fresh.",
+          '<a class="btn alt" href="#export">' + "Open the binder</a>") +
         '<div class="notice"><b>We help you prepare. You answer CRA.</b> This page organizes evidence and practice answers. It does not predict or guarantee the outcome of a review. Your company stays responsible for its claim, even if an accountant or advisor represents you. <a href="#terms">Terms of use</a></div>' +
         pick +
         '<div class="ov-grid g2">' +
@@ -217,7 +217,7 @@
       boxesTab: boxesTab, boxesStrip: boxesStrip,
       boxOf: function (type) { var b = BOXES.find(function (x) { return x.types.indexOf(type) >= 0; }); return b ? b.n + ": " + b.t : ""; },
       nextFor: function (pr) { return boxData(pr).filter(function (d) { return d.level !== "strong"; }).slice(0, 2).map(function (d) { return ["Add evidence to box " + d.b.n + ": " + d.b.t, "boxes"]; }); },
-      nav: [["review", "15b", "CRA review prep"]],
+      nav: [["review", "15b", "CRA review"]],
       icons: {review: "shield-check"},
       views: {review: vReview}
     };

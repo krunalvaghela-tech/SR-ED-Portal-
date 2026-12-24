@@ -47,7 +47,7 @@
       return EV.map(function (b) {
         var hit = recs.filter(function (e) { return b[2].indexOf(e.type) >= 0 || (b[0] === 275 && e.type === "Test data" && /\b(run|trial|chamber)/i.test(e.title)); });
         var n = hit.length, note = n ? h.plural(n, "record", "records") : "Nothing filed yet";
-        if (b[0] === 271 && !n && hours(pid) > 0) { n = 1; note = "Weekly time is logged"; }
+        if (b[0] === 271 && !n && hours(pid) > 0) { n = 1; note = "Hours are logged"; }
         return {no: b[0], t: b[1], n: n, note: note};
       });
     }
@@ -142,10 +142,10 @@
     var WHO = [["", "Choose one"], ["253", "253 Employee on the project"], ["255", "255 Another employee"], ["257", "257 Outside consultant"]];
     var BILL = [["", "Choose one"], ["1", "1 Contingency fee"], ["2", "2 Hourly rate"], ["3", "3 Daily rate"], ["4", "4 Flat fee"], ["5", "5 Other"]];
     function vPackage() {
-      if (!h.allows("export")) return '<section class="stack" aria-labelledby="h-main">' + h.pageHead("Claim package", '<span class="soft">Everything your advisor needs,</span> in Form T661 order.', "") + sheetNote() +
+      if (!h.allows("export")) return '<section class="stack" aria-labelledby="h-main">' + h.pageHead("Claim package", "Claim package", "Everything your advisor needs, laid out like CRA’s Form T661.") + sheetNote() +
         h.upsell("Claim package", "Your project write-ups, evidence, people and costs, laid out line by line in the order of CRA Form T661, ready to copy, print or download for your advisor. Your records stay safe on every plan. The claim package is part of Growth and Scale.") + "</section>";
       var ps = h.state.projects, s = status(), g = P().general, co = h.company();
-      if (!ps.length) return '<section class="stack" aria-labelledby="h-main">' + h.pageHead("Claim package", '<span class="soft">Nothing to pack yet.</span> Add a project first.', "") + '<div class="row"><a class="btn" href="#projects">Add a project</a></div></section>';
+      if (!ps.length) return '<section class="stack" aria-labelledby="h-main">' + h.pageHead("Claim package", "Claim package", "Add a project first. Your claim package builds itself from there.") + '<div class="row"><a class="btn" href="#projects">Add a project</a></div></section>';
       if (!ps.some(function (p) { return p.id === cur; })) cur = ps[0].id;
       var pr = ps.find(function (p) { return p.id === cur; }), c = row(cur), T = totals(), L = T.L, m = money.format, k = "p." + cur + ".";
       var pick = '<div class="cp-pick" role="group" aria-label="Project">' + ps.map(function (p) { return '<button type="button" class="chip' + (p.id === cur ? " on" : "") + '" aria-pressed="' + (p.id === cur) + '" data-kk="proj" data-v="' + p.id + '" data-fk="cp-' + p.id + '">' + esc(p.name) + "</button>"; }).join("") + "</div>";
@@ -173,9 +173,9 @@
       var evid = '<section class="card stack-sm" id="cp-ev" tabindex="-1"><div class="row between"><h2><span class="soft">Lines 270 to 281.</span> Evidence you hold</h2><span class="stamp">' + on + " of 12 ticked</span></div>" +
         '<p class="hint">Ticked from the records filed under ' + esc(pr.name) + ". You don’t need all twelve. CRA can ask to see anything you tick.</p>" +
         '<ul class="cp-ev">' + ev.map(function (e) { return '<li class="' + (e.n ? "on" : "") + '"><span class="cp-box" aria-hidden="true">' + (e.n ? "✓" : "") + "</span><span>" + e.t + '<span class="sr">' + (e.n ? ", ticked" : ", not ticked") + '</span></span><span class="cp-no">' + e.no + '</span><span class="small">' + e.note + "</span></li>"; }).join("") + "</ul>" +
-        '<div class="row"><a class="btn alt small" href="#evidence">File a record</a></div></section>';
+        '<div class="row"><a class="btn alt small" href="#evidence">Add a record</a></div></section>';
       var cost = function (pid, key, name, lab) { return '<td class="r">' + inp("p." + pid + "." + key, row(pid)[key], {type: "number", label: name + ", " + lab}) + "</td>"; };
-      var part6 = '<section class="card stack-sm" id="cp-6" tabindex="-1"><h2><span class="soft">Part 6A.</span> Costs by project</h2><p class="hint">Type this tax year’s SR&amp;ED costs for each project. Wages are the SR&amp;ED share only: use the hours in Weekly time to split them. The totals below fill in as you type.</p>' +
+      var part6 = '<section class="card stack-sm" id="cp-6" tabindex="-1"><h2><span class="soft">Part 6A.</span> Costs by project</h2><p class="hint">Type this tax year’s SR&amp;ED costs for each project. Wages are the SR&amp;ED share only: use the hours in Timesheets to split them. The totals below fill in as you type.</p>' +
         '<div class="table-wrap cp-table"><table><thead><tr><th>Project (750)</th><th class="r">Wages (752)</th><th class="r">Materials (754)</th><th class="r">Contracts (756)</th><th class="r">Overhead (758)</th><th class="r">Hours this week</th></tr></thead><tbody>' +
         ps.map(function (p) { return "<tr><td><b>" + esc(p.name) + "</b></td>" + cost(p.id, "wages", p.name, "wages") + cost(p.id, "materials", p.name, "materials") + cost(p.id, "contracts", p.name, "contracts") + (T.proxy ? '<td class="r muted">Proxy</td>' : cost(p.id, "overhead", p.name, "overhead")) + '<td class="r num">' + h.fmt(hours(p.id)) + "</td></tr>"; }).join("") +
         '</tbody><tfoot><tr><td>Total</td><td class="r num" data-o="t.wages">' + m(T.t.wages) + '</td><td class="r num" data-o="t.materials">' + m(T.t.materials) + '</td><td class="r num" data-o="t.contracts">' + m(T.t.contracts) + '</td><td class="r num" data-o="t.overhead">' + (T.proxy ? "–" : m(T.t.overhead)) + "</td><td></td></tr></tfoot></table></div></section>";
@@ -218,8 +218,8 @@
           (manual ? (h.canWrite ? '<button class="btn alt small" type="button" data-kk="flag" data-v="' + x[2] + '" data-fk="cpf-' + x[2] + '">' + (x[1] ? "Undo" : "Mark done") + "</button>" : "") : x[2] ? '<a class="btn alt small" href="#' + x[2] + '">Open</a>' : "") + "</li>"; }).join("") +
         '</ul><p class="hint">Claim due ' + h.longDate(h.claimDue()) + ". CRA recommends filing at least 90 days before that, by " + h.longDate(h.addDays(h.claimDue(), -90)) + ".</p></section>";
       return '<section class="stack" aria-labelledby="h-main">' +
-        h.pageHead("Claim package", '<span class="soft">' + s.all + "% ready.</span> Your claim package, all in one place.", "Your write-ups, evidence, people and costs in one place, laid out like Form T661. Fill the gaps, then hand it to your advisor.",
-          '<button class="btn alt" type="button" data-kk="csv">' + icon("download-simple") + 'Download CSV</button><button class="btn alt" type="button" data-kk="copy">' + icon("copy") + 'Copy text</button><button class="btn" type="button" data-kk="print">Print or save PDF</button>') +
+        h.pageHead("Claim package", "Claim package", "Your write-ups, records, people and costs, laid out like CRA’s Form T661. Fill in what’s missing, then hand it to your advisor.",
+          '<button class="btn alt" type="button" data-kk="csv">' + icon("download-simple") + 'Download CSV</button><button class="btn alt" type="button" data-kk="copy">' + icon("copy") + 'Copy text</button><button class="btn" type="button" data-kk="print">Print or save PDF</button>', [s.all + "% ready"]) +
         '<div class="card cp-meter">' + meterCell("cp-2", "Project information", s.desc, "desc") + meterCell("cp-ev", "Evidence", s.ev, "ev") + meterCell("cp-6", "Costs", s.costs, "costs") + meterCell("cp-9", "Contacts and preparer", s.file, "file") + "</div>" +
         sheetNote() + part2 + evid + part6 + part3 + part4 + part9 + check + "</section>";
     }
@@ -293,8 +293,8 @@
         f("eq-proj", "Project", '<select id="eq-proj" name="project">' + opt(h.state.projects.map(function (p) { return [p.id, p.name]; })) + "</select>") +
         '</div><p class="field-err" id="eq-err" role="alert"></p><div class="row"><button class="btn" type="submit">Add equipment</button></div></form>';
       return '<section class="stack" aria-labelledby="h-main">' +
-        h.pageHead("Equipment", '<span class="soft">' + (list.length ? h.plural(list.length, "item", "items") + " on the register." : "Equipment is back in the claim.") + "</span> " + (list.length ? m(tot) + " counts this year." : "Log what you buy."), "Since December 15, 2024, new equipment bought or leased for SR&amp;ED can count again. Add each item and the portal shows which T661 line it belongs on, and why.",
-          h.canWrite && !eqOpen ? '<button class="btn" type="button" data-kk="eq-open" data-fk="eq-open">' + icon("plus") + "Add equipment</button>" : "") +
+        h.pageHead("Equipment", "Equipment", "New equipment bought or leased for SR&amp;ED since December 15, 2024 can count in your claim. Add each item and we’ll show where it goes on Form T661, and why.",
+          h.canWrite && !eqOpen ? '<button class="btn" type="button" data-kk="eq-open" data-fk="eq-open">' + "Add equipment</button>" : "", list.length ? [h.plural(list.length, "item", "items"), m(tot) + " counts this year"] : []) +
         (eqOpen && h.canWrite ? form : "") +
         (items ? '<ul class="eq-l">' + items + "</ul>" : '<div class="card empty stack-sm"><h2>Nothing here yet.</h2><p class="hint">Test chambers, instruments, prototyping machines and computers used for R&amp;D all belong here.</p></div>') +
         '<div class="card stack-sm"><h2>How equipment counts</h2><div class="table-wrap"><table><thead><tr><th>Used for SR&amp;ED</th><th>If you bought it new</th><th>If you leased it</th></tr></thead><tbody>' +
@@ -316,7 +316,7 @@
       var by = has(d.start) ? h.addDays(d.start, -63) : "";
       var seg = function (k) { return '<div class="seg" role="group" aria-label="Answer">' + [["yes", "Yes"], ["no", "No"]].map(function (o) { var on = g[k] === o[0]; return '<button type="button" class="seg-b' + (on ? " on" : "") + '" aria-pressed="' + on + '" data-kk="gate" data-k2="' + k + '" data-v="' + o[0] + '" data-fk="gate-' + k + o[0] + '"' + dis() + ">" + o[1] + "</button>"; }).join("") + "</div>"; };
       return '<section class="stack" aria-labelledby="h-main">' +
-        h.pageHead("Pre-claim approval", '<span class="soft">Ask CRA first.</span> Know before you spend.', "Since April 1, 2026, smaller companies can ask CRA whether a planned project qualifies before doing the work. It is optional and free, and a pre-approved claim that gets reviewed is processed in 90 days instead of 180.",
+        h.pageHead("Pre-claim approval", "Pre-claim approval", "Since April 1, 2026, smaller companies can ask CRA if a planned project qualifies before starting the work. It is free and optional. If CRA later reviews a pre-approved claim, it takes 90 days instead of 180.",
           '<a class="btn alt" href="' + LINKS.pre + '" target="_blank" rel="noopener">CRA’s page ' + icon("arrow-square-out") + "</a>") +
         '<div class="card stack-sm"><h2>How it works</h2><ol class="pa-flow"><li><b>Ask for a case number</b><span class="small muted">Use CRA’s web form. They reply in 2 business days if you have claimed before and are in good standing, 5 if not.</span></li><li><b>Fill in Form T1322</b><span class="small muted">Up to three projects. Draft the answers here.</span></li><li><b>Submit it online</b><span class="small muted">Through My Business Account, before the work starts.</span></li><li><b>Get a decision in 8 weeks</b><span class="small muted">If approved, put the case number on T661 line 214.</span></li></ol></div>' +
         '<div class="card stack-sm"><h2>Can you apply?</h2><ul class="cp-check">' + GATE.map(function (x) { return '<li style="grid-template-columns:minmax(0,1fr) auto"><b>' + x[1] + "</b>" + seg(x[0]) + "</li>"; }).join("") + "</ul>" + gateHtml() + "</div>" +

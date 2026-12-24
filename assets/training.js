@@ -15,7 +15,7 @@
         steps: [
           ["Accept the terms of use", "One person from your company, a company admin or staff member, accepts the terms once for the whole company. Until then the portal is read-only: you can look around and take this guide, but not add records. The terms say what we promise and what we don’t: the portal stores and organizes records and helps you prepare for CRA’s questions, but it does not decide whether work qualifies or promise any credit, refund or review outcome.", "accept", "Open Terms acceptance"],
           ["Know the four questions every record answers", "CRA says documentation must show what work was done, who did it, when, and how the costs were worked out. Every page in the portal feeds one of those four answers."],
-          ["Find your way around", "The sidebar groups the portal into Your records (the daily work), Your claim (checks and the binder), Learn (guidance) and Account. Press Ctrl or Cmd + K to search any page, and the question mark at the top for quick answers."],
+          ["Find your way around", "The menu has four groups: Daily work, Your claim, Learn and Account. Related pages show as tabs at the top. Use the search bar to find anything, and the question mark for quick answers."],
           ["Know who does what", "Company admins set up the company, the team and the plan. Staff file records and log hours. Advisors can read everything but change nothing. Your accountant or SR&ED advisor prepares and files the claim itself."]
         ],
         glossary: [
@@ -50,8 +50,8 @@
         steps: [
           ["Add a project", "On Projects, select New project. Name it after the technical goal, for example “Battery thermal model for cold starts”, not “Client X phase 2”.", "projects", "Open Projects"],
           ["Answer the goal prompt", "On the project’s Overview tab, write what you were trying to achieve, with the numbers you were aiming for."],
-          ["Write the three T661 lines", "On the T661 write-up tab: line 242 is the technological uncertainty (up to 350 words), line 244 is the work you did to overcome it (up to 700 words), line 246 is the advancement you achieved or tried to achieve (up to 350 words). The counter warns you before you go over."],
-          ["Keep the status current", "Set a project to Paused or Closed when work stops, so gap alerts stop asking for new records."]
+          ["Answer CRA’s three questions", "On the CRA answers tab, answer CRA’s three questions from Form T661: line 242 is the technological uncertainty (up to 350 words), line 244 is the work you did to overcome it (up to 700 words), line 246 is the advancement you achieved or tried to achieve (up to 350 words). The counter warns you before you go over."],
+          ["Keep the status current", "Set a project to Paused or Closed when work stops, so we stop reminding you to add records."]
         ],
         tips: ["Write the uncertainty early, while you still remember what was unknown at the start.", "Use dates, numbers and plain words. Reviewers read a lot of buzzwords; facts stand out.", "Update line 246 as results come in, not only at year end."],
         avoid: ["One giant project for everything the company does.", "Describing the product’s features instead of the technical problem.", "Claiming that work qualifies just because it is innovative or uses AI. CRA looks for an uncertainty and a systematic investigation."],
@@ -60,9 +60,9 @@
       {id: "records", t: "File records as the work happens", min: 7,
         why: "Records made during the work are the strongest evidence in a review. Each record you file is dated and locked, so nobody can question when it was made.",
         steps: [
-          ["Select File a record", "From Evidence or from any project page. You can also drag a file onto the Evidence page.", "evidence", "Open Evidence"],
+          ["Select Add a record", "From Records or from any project page. You can also drag a file onto the Records page.", "evidence", "Open Records"],
           ["CC your records address on emails", "Copy your company’s address from the Email inbox and add it to the CC line of technical emails, meeting minutes and partner reports. Each one arrives dated; check the suggested project and file it in one click.", "inbox", "Open the Email inbox"],
-          ["Use a form for minutes, experiments and decisions", "In File a record, choose Meeting minutes, Experiment log or Technical decision. Each form asks for what makes the record strong: what you expected, what happened, what you decided and why."],
+          ["Use a form for minutes, experiments and decisions", "In Add a record, choose Meeting minutes, Experiment log or Technical decision. Each form asks for what makes the record strong: what you expected, what happened, what you decided and why."],
           ["Describe it in one line", "Say what it is and which test or step it belongs to, for example “Chamber test 5 data, door seal fitted”."],
           ["Choose the type, project and person", "The type decides which evidence box it fills. The person is who did the work. The source says how it reached you: an upload, an email or a photo."],
           ["Attach the file", "Photos, PDFs, documents, spreadsheets, text and zip files up to 50 MB. A record can also be a note without a file."],
@@ -99,51 +99,51 @@
         steps: [
           ["Open a project, then Evidence boxes", "Each box shows its records and a status: Strong, Started or Empty. The project overview shows all five at a glance.", "projects", "Open Projects"],
           ["Use the Good to add buttons", "Each box suggests record types it is missing. Selecting one opens the filing form with that type already chosen."],
-          ["Write the matching T661 line", "Boxes 1, 2 and 4 also check that lines 242, 244 and 246 are written."],
-          ["Keep box 5 connected to the money", "Box 5 shows the hours logged to the project, how complete timesheets are, and any financial record that is missing."]
+          ["Write the matching CRA answer", "Boxes 1, 2 and 4 also check that lines 242, 244 and 246 are written."],
+          ["Keep box 5 connected to the money", "Box 5 shows the hours logged to the project, how complete timesheets are, and any cost record that is missing."]
         ],
         tips: ["Aim for at least two records in each box per project, spread across the year.", "Box 1 is the one most often empty. A dated note on what you checked before starting is enough to begin."],
         avoid: ["Filing everything as Test data. The right type puts it in the right box and makes the binder clearer."],
         check: ["Which box does a photo of a broken prototype go in?", "Box 3, Record the experimentation. Choose the Photo type and add a line on what failed."]},
 
-      {id: "time", t: "Log weekly time", min: 4,
+      {id: "time", t: "Fill in timesheets", min: 4,
         why: "Wages are usually the largest SR&ED cost, and CRA expects to see who worked on what. Weekly timesheets tie each person’s pay to the projects they worked on.",
         steps: [
-          ["Every Monday, open Weekly time", "Each person splits last week’s hours by project, plus non-R&D work such as production, sales or support.", "time", "Open Weekly time"],
+          ["Every Monday, open Timesheets", "Each person splits last week’s hours by project, plus non-R&D work such as production, sales or support.", "time", "Open Timesheets"],
           ["Check the payroll match", "The total for each person is compared with the hours payroll paid. A difference of more than an hour is flagged."],
           ["Select Submit week", "Changes made after submitting are kept as changes on the record."],
           ["Watch the 8-week strip", "It shows missed weeks. The target is at least 80% of weekly entries done."]
         ],
         tips: ["Log non-R&D time honestly. Showing the split is what makes the R&D share believable.", "Two minutes each Monday is much easier than rebuilding a year from memory."],
         avoid: ["Putting 100% of everyone’s time on R&D by default.", "Leaving payroll mismatches open. They are one of the first things a financial reviewer checks."],
-        check: ["Morgan logged 41 hours but payroll paid 37.5. What should you do?", "Correct the split so it matches the hours paid, or ask your bookkeeper whether payroll is wrong. The gap alert clears when they agree."]},
+        check: ["Morgan logged 41 hours but payroll paid 37.5. What should you do?", "Correct the split so it matches the hours paid, or ask your bookkeeper whether payroll is wrong. It leaves your to-do list when they agree."]},
 
-      {id: "finance", t: "Keep finance and funding records", min: 4,
+      {id: "finance", t: "Keep cost and grant records", min: 4,
         why: "Every dollar claimed needs proof that it was spent and how it relates to the work. Grants and subsidies for the same work reduce what can be claimed, so they must be logged too.",
         steps: [
-          ["Open Costs and grants", "Mark payroll registers, T4s, receipts, contracts, invoices and ledger reports as on file. Missing items become gap alerts.", "funding", "Open Costs and grants"],
+          ["Open Costs and grants", "Mark payroll registers, T4s, receipts, contracts, invoices and ledger reports as on file. Anything missing goes on your to-do list.", "funding", "Open Costs and grants"],
           ["Log every grant, subsidy and contribution", "For example IRAP, YESP or Manitoba IGP, with the amount and period. The credit illustration and the binder pick them up."],
-          ["Sign contracts before the work starts", "A contractor’s invoice without a signed contract is a common gap."]
+          ["Sign contracts before the work starts", "A contractor’s invoice without a signed contract is a common problem."]
         ],
         tips: ["Ask contractors for invoices that name the work and the dates.", "Keep receipts for materials used up or destroyed in tests, and note which test."],
         avoid: ["Forgetting a wage subsidy. It reduces the claim, and leaving it out is an error CRA will find."],
         check: ["You received a $14,000 wage subsidy for an R&D employee. Where does it go?", "Log it in Costs and grants. Grants and subsidies for the same work come off the costs claimed."]},
 
-      {id: "checks", t: "Use gap alerts, claim strength and deadlines", min: 4,
+      {id: "checks", t: "Use the to-do list, claim strength and deadlines", min: 4,
         why: "These pages tell you what a reviewer would question before anyone else does.",
         steps: [
-          ["Check What’s missing weekly", "They flag payroll mismatches, missing contracts, projects with no recent record and projects with no results written up. Set how many days without a record should raise an alert.", "gaps", "Open What’s missing"],
+          ["Check To do every week", "It lists payroll mismatches, missing contracts, projects with no recent record and projects with no results written up. You choose how many days without a record brings up a reminder.", "gaps", "Open To do"],
           ["Open Claim strength monthly", "It lists the proof CRA expects for each cost and scores how complete your records are. It is not a prediction of CRA’s decision.", "strength", "Open Claim strength"],
           ["Keep an eye on Deadlines", "It lists the year-end steps, the records lock (30 days after year end, for collecting what is missing), the T2 return and the final claim deadline.", "deadlines", "Open Deadlines"]
         ],
-        tips: ["Clear high-priority gaps first: payroll mismatches and missing contracts."],
+        tips: ["Clear urgent items first: payroll mismatches and missing contracts."],
         avoid: ["Ignoring a project that has gone quiet. Either file what happened or set it to Paused."],
-        check: ["What does the evidence trail on the Overview show?", "Every record on its date, one row per project. A dashed line means a project has gone longer than your alert level without a record."]},
+        check: ["What does the evidence trail on the Overview show?", "Every record on its date, one row per project. A dashed line means a project has gone longer than your reminder time without a record."]},
 
       {id: "review", t: "Prepare for a CRA review", min: 5,
         why: "Every claim goes through CRA’s risk assessment, and some are selected for review. Reviewers ask about the work and the costs and interview the people involved. Preparing during the year makes a review far less stressful.",
         steps: [
-          ["Open CRA review prep and choose a project", "You see the ten issues CRA says its reviewers raise, and whether evidence is on file for each.", "review", "Open CRA review prep"],
+          ["Open CRA review and choose a project", "You see the ten questions CRA says its reviewers ask, and whether evidence is on file for each.", "review", "Open CRA review"],
           ["Draft an answer to each question", "Write it in plain words, in order: what you knew at the start, what you tried, what failed and what you concluded. Drafts save on this device as you type."],
           ["Fix questions marked Needs evidence", "Each question names the evidence box that supports it. Fill that box."],
           ["Know who to have ready", "Reviewers interview the people who did or supervised the work, plus someone who can explain the records."]
@@ -153,27 +153,27 @@
         check: ["Who is legally responsible for the claim if your accountant represents you in a review?", "Your company. A representative can attend and speak for you, but the claimant stays responsible."]},
 
       {id: "export", t: "Export the binder and work with your advisor", min: 3,
-        why: "The binder puts everything in the order a reviewer reads it: cover and index, projects, people and time, evidence, financial records and other funding. Open gaps are listed on the cover, not hidden.",
+        why: "The binder puts everything in the order a reviewer reads it: cover and index, projects, people and time, evidence, cost records and other funding. Anything missing is listed on the cover, not hidden.",
         steps: [
-          ["Open Your binder", "Each section shows its status. Close the open gaps first if you can.", "export", "Open Your binder"],
+          ["Open the binder", "Each section shows its status. Clear your to-do list first if you can.", "export", "Open the binder"],
           ["Build the binder", "Build it at each quarter end and at year end, and share it with your accountant or SR&ED advisor."],
-          ["Let your advisor prepare the claim", "They use the binder and the T661 lines to prepare the claim. The credit illustration on What you can claim is arithmetic only; the real figures come from them.", "claimable", "Open What you can claim"]
+          ["Let your advisor prepare the claim", "They use the binder and your CRA answers to prepare the claim. The credit illustration on What you can claim is arithmetic only; the real figures come from them.", "claimable", "Open What you can claim"]
         ],
         tips: ["Book a short check-in with your advisor each quarter, binder in hand."],
         avoid: ["Treating the illustrated credit as the amount you will receive."],
-        check: ["When should you first export the binder?", "At the end of the first quarter. Early exports show gaps while there is still time to fix them."]},
+        check: ["When should you first export the binder?", "At the end of the first quarter. An early look shows what’s missing while there is still time to fix it."]},
 
       {id: "routine", t: "Your routine", min: 3,
         why: "A few minutes a week keeps the binder ready all year. Use this as your checklist.",
         routine: [
-          ["Every week", "Log last week’s hours and submit the week. File the week’s records. Glance at What’s missing.", "time"],
+          ["Every week", "Log last week’s hours and submit the week. File the week’s records. Look at your to-do list.", "time"],
           ["Every month", "Upload receipts, invoices and contracts. Log new grants. Open Claim strength and fill the weakest box.", "funding"],
-          ["Every quarter", "Update the T661 lines, especially results. Export the binder and check in with your advisor.", "export"],
+          ["Every quarter", "Update your CRA answers, especially results. Export the binder and check in with your advisor.", "export"],
           ["At year end", "Close finished projects, finish the write-ups, collect what is missing before the records lock, export the binder and hand it to your advisor.", "deadlines"],
           ["Within 18 months", "Your advisor files the claim, ideally with the T2 return 6 months after year end.", "deadlines"],
-          ["If CRA writes", "Open CRA review prep, gather the evidence for each question and reply by the date in the letter.", "review"]
+          ["If CRA writes", "Open CRA review, gather the evidence for each question and reply by the date in the letter.", "review"]
         ],
-        tips: ["Put the Monday timesheet in everyone’s calendar.", "Name one person as the binder owner who checks What’s missing each week."],
+        tips: ["Put the Monday timesheet in everyone’s calendar.", "Name one person as the binder owner who checks the to-do list each week."],
         avoid: ["Letting a month pass with no records on an active project."],
         check: ["You have five minutes on a Monday. What is the most valuable thing to do?", "Submit last week’s timesheets and file any records from the week."]}
     ];
@@ -196,7 +196,7 @@
       return first < 0 ? 0 : first;
     }
     function totalMin() { return LESSONS.reduce(function (s, l) { return s + l.min; }, 0); }
-    function goLink(route, label) { return route ? '<a class="btn alt small" href="#' + route + '">' + esc(label) + ' <span class="arr" aria-hidden="true">&rarr;</span></a>' : ""; }
+    function goLink(route, label) { return route ? '<a class="btn alt small" href="#' + route + '">' + esc(label) + '</a>' : ""; }
 
     function lessonHtml(l, i) {
       var isDone = !!done()[l.id], last = i === LESSONS.length - 1;
@@ -219,9 +219,9 @@
           '<div class="gl-col avoid"><h3>Avoid</h3><ul>' + l.avoid.map(function (t) { return "<li>" + esc(t) + "</li>"; }).join("") + "</ul></div></div>" +
         '<details class="gl-check"><summary>Check yourself: ' + esc(l.check[0]) + "</summary><p>" + esc(l.check[1]) + "</p></details>" +
         '<div class="gl-nav">' +
-          (i > 0 ? '<button class="btn alt" type="button" data-act="gl-go" data-i="' + (i - 1) + '" data-fk="gl-prev"><span aria-hidden="true">&larr;</span> Previous</button>' : "<span></span>") +
-          (isDone ? (last ? '<a class="btn" href="#overview">Go to the overview <span class="arr" aria-hidden="true">&rarr;</span></a>' : '<button class="btn" type="button" data-act="gl-go" data-i="' + (i + 1) + '" data-fk="gl-next">Next lesson <span class="arr" aria-hidden="true">&rarr;</span></button>')
-            : '<button class="btn" type="button" data-act="gl-done" data-i="' + i + '" data-fk="gl-done">' + (last ? "Finish the guide" : "Mark as done, next lesson") + ' <span class="arr" aria-hidden="true">&rarr;</span></button>') +
+          (i > 0 ? '<button class="btn alt" type="button" data-act="gl-go" data-i="' + (i - 1) + '" data-fk="gl-prev">Previous</button>' : "<span></span>") +
+          (isDone ? (last ? '<a class="btn" href="#overview">Go to the overview</a>' : '<button class="btn" type="button" data-act="gl-go" data-i="' + (i + 1) + '" data-fk="gl-next">Next lesson</button>')
+            : '<button class="btn" type="button" data-act="gl-done" data-i="' + i + '" data-fk="gl-done">' + (last ? "Finish the guide" : "Mark as done, next lesson") + '</button>') +
         "</div></article>";
     }
 
@@ -234,9 +234,9 @@
           '<span class="gl-n" aria-hidden="true">' + (d[l.id] ? icon("check-circle") : k + 1) + '</span><span class="gl-t">' + esc(l.t) + '</span><span class="gl-m">' + l.min + " min</span></button></li>";
       }).join("");
       return '<section class="stack" aria-labelledby="h-main">' +
-        h.pageHead("Portal guide", '<span class="soft">Learn the portal.</span> ' + LESSONS.length + " short lessons, about " + totalMin() + " minutes.",
-          "Take them in order the first time. Each lesson explains why it matters, what to do step by step, what to upload and where it goes, and ends with one question to check yourself. Your progress is saved on this device.",
-          n === LESSONS.length ? '<button class="btn alt" type="button" data-act="gl-reset" data-fk="gl-reset">Start again</button>' : "") +
+        h.pageHead("Portal guide", "Portal guide",
+          "Short lessons on what to do, what to upload and where it goes. Take them in order the first time. Your progress is saved on this device.",
+          n === LESSONS.length ? '<button class="btn alt" type="button" data-act="gl-reset" data-fk="gl-reset">Start again</button>' : "", [LESSONS.length + " lessons", "About " + totalMin() + " minutes"]) +
         '<div class="card gl-progress"><div class="row between"><b>' + (n === LESSONS.length ? "Guide complete. Well done." : n + " of " + LESSONS.length + " lessons done") + '</b><span class="small muted num">' + pct + "%</span></div>" +
           '<span class="pb-t" aria-hidden="true"><span style="width:' + pct + '%"></span></span></div>' +
         '<div class="gl-grid"><nav class="card gl-list" aria-label="Lessons"><ol>' + list + "</ol></nav>" +

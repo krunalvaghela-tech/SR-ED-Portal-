@@ -6,11 +6,10 @@
 <title>SR&amp;ED Records Portal</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Newsreader:opsz,wght@6..72,500;6..72,600&amp;display=swap">
-<link rel="preconnect" href="https://images.unsplash.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;display=swap">
 <meta name="theme-color" content="#0b0f14">
-<link rel="stylesheet" href="assets/app.css?v=20261224b">
-<link rel="stylesheet" href="assets/kv.css?v=20261224b">
+<link rel="stylesheet" href="assets/app.css?v=20261224j">
+<link rel="stylesheet" href="assets/kv.css?v=20261224j">
 </head>
 <body>
 <span id="top-sentinel" aria-hidden="true"></span>
@@ -20,13 +19,9 @@
   <aside class="side" id="side" aria-label="Portal navigation">
     <div class="gs-main" id="gsMain">
       <div class="side-head">
-      <a class="brand" href="#overview" aria-label="SR&amp;ED Records, overview">
-        <span class="brand-mark"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="7" y="4" width="18" height="24" rx="3" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M12 12h8M12 17h8M12 22h5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></span>
-        <span class="brand-name">SR&amp;ED Records</span>
-      </a>
         <div class="side-org" id="sideOrg"></div>
       <button class="icon-btn side-toggle" id="sideToggle" type="button" aria-controls="side" aria-expanded="true" title="Hide sidebar (Ctrl or Cmd + B)">
-        <span class="sr">Hide sidebar</span><span data-icon="sidebar-simple"></span><span class="gs-chev" aria-hidden="true"></span>
+        <span class="sr">Hide menu</span><span data-icon="sidebar-simple"></span>
       </button>
       </div>
       <nav class="tabs" id="nav" aria-label="Binder sections"></nav>
@@ -39,20 +34,20 @@
 
   <div class="main-col">
     <div class="banner" role="note">
-      <span><strong>Demo with sample data.</strong> Every business, person and amount here is made up. Changes are not saved.</span>
-      <button type="button" data-act="reset" data-fk="reset">Reset sample data</button>
+      <span><strong>Sample company.</strong> Everything here is made up, and changes are not saved.</span>
+      <button type="button" data-act="reset" data-fk="reset">Start over</button>
     </div>
     <header class="topbar">
       <button class="icon-btn open-side" id="openSide" type="button" aria-controls="side" title="Show sidebar (Ctrl or Cmd + B)">
         <span>Menu</span>
       </button>
-      <div class="greet"><span class="greet-date" id="greetDate"></span><strong class="greet-t" id="greetTitle">Welcome back</strong></div>
+      <button class="icon-btn back-btn" id="backBtn" type="button" title="Go back"><span class="sr">Go back</span><span data-icon="arrow-left"></span></button>
+      <button class="search-pill" id="cmdBtn" type="button" aria-haspopup="dialog"><span data-icon="magnifying-glass"></span><span class="tool-label">Search</span></button>
       <div class="top-tools">
-        <button class="tool-btn search-pill" id="cmdBtn" type="button" aria-haspopup="dialog" title="Search (Ctrl or Cmd + K)"><span data-icon="magnifying-glass"></span><span class="tool-label">Search</span><kbd>⌘K</kbd></button>
-        <button class="icon-btn tool-icon" id="helpBtn" type="button" aria-haspopup="dialog" title="Help and training"><span class="sr">Help and training</span><span data-icon="question"></span></button>
+        <button class="icon-btn tool-icon" id="helpBtn" type="button" aria-haspopup="dialog" title="Help"><span class="sr">Help</span><span data-icon="question"></span></button>
         <div class="bell-wrap"><button class="icon-btn" id="bellBtn" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="bellPop" title="Notifications"><span class="sr">Notifications</span><span data-icon="bell"></span><span class="bell-n" id="bellN" hidden></span></button>
           <div class="bell-pop" id="bellPop" hidden></div></div>
-        <div class="user-chip" id="userChip"></div>
+        
       </div>
     </header>
     <div class="shell">
@@ -60,7 +55,7 @@
     </div>
     <footer class="foot">
       <p>This portal stores and organizes your SR&amp;ED records and helps you prepare for CRA’s questions. It does not decide whether work qualifies, prepare or file the claim, or promise any credit, refund or review outcome. Your company is responsible for its claim; work with your accountant or SR&amp;ED advisor. <a href="#terms">Terms of use</a></p>
-      <p>Sample photos are stand-ins from Wikimedia Commons, cropped: <a href="https://commons.wikimedia.org/wiki/File:Antenna_(23381527355).jpg" target="_blank" rel="noopener">circuit board</a> by Billie Grace Ward (<a href="https://creativecommons.org/licenses/by/2.0/" target="_blank" rel="noopener">CC BY 2.0</a>), <a href="https://commons.wikimedia.org/wiki/File:Grain_Bins_-_panoramio_(5).jpg" target="_blank" rel="noopener">grain bins</a> by Corey Coyle (<a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC BY 3.0</a>), <a href="https://commons.wikimedia.org/wiki/File:Lithium-ion_coin_cell_batteries_in_laboratory_testing_fixture.jpg" target="_blank" rel="noopener">battery test</a> by Chingo K (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>), workbench by the U.S. Air Force (public domain).</p>
+      <p>Sample photos are stand-ins from Wikimedia Commons, cropped: <a href="https://commons.wikimedia.org/wiki/File:Antenna_(23381527355).jpg" target="_blank" rel="noopener">circuit board</a> by Billie Grace Ward (<a href="https://creativecommons.org/licenses/by/2.0/" target="_blank" rel="noopener">CC BY 2.0</a>), <a href="https://commons.wikimedia.org/wiki/File:Grain_Bins_-_panoramio_(5).jpg" target="_blank" rel="noopener">grain bins</a> by Corey Coyle (<a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC BY 3.0</a>), <a href="https://commons.wikimedia.org/wiki/File:Lithium-ion_coin_cell_batteries_in_laboratory_testing_fixture.jpg" target="_blank" rel="noopener">battery test</a> by Chingo K (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>).</p>
     </footer>
   </div>
 </div>
@@ -75,17 +70,16 @@
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js" defer></script>
-<script src="config.js?v=20261224b" defer></script>
-<script src="assets/icons.js?v=20261224b" defer></script>
-<script src="assets/guide.js?v=20261224b" defer></script>
-<script src="assets/help.js?v=20261224b" defer></script>
-<script src="assets/claim.js?v=20261224b" defer></script>
-<script src="assets/package.js?v=20261224b" defer></script>
-<script src="assets/records.js?v=20261224b" defer></script>
-<script src="assets/training.js?v=20261224b" defer></script>
-<script src="assets/terms.js?v=20261224b" defer></script>
-<script src="assets/capture.js?v=20261224b" defer></script>
-<script src="assets/fx.js?v=20261224b" defer></script>
-<script src="assets/app.js?v=20261224b" defer></script>
+<script src="config.js?v=20261224j" defer></script>
+<script src="assets/icons.js?v=20261224j" defer></script>
+<script src="assets/guide.js?v=20261224j" defer></script>
+<script src="assets/help.js?v=20261224j" defer></script>
+<script src="assets/claim.js?v=20261224j" defer></script>
+<script src="assets/package.js?v=20261224j" defer></script>
+<script src="assets/records.js?v=20261224j" defer></script>
+<script src="assets/training.js?v=20261224j" defer></script>
+<script src="assets/terms.js?v=20261224j" defer></script>
+<script src="assets/capture.js?v=20261224j" defer></script>
+<script src="assets/app.js?v=20261224j" defer></script>
 </body>
 </html>

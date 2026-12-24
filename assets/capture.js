@@ -214,8 +214,8 @@
         shown.length ? '<div class="ib-list">' + shown.map(itemHtml).join("") + "</div>" :
         '<div class="card empty ib-empty">' + icon("envelope") + "<p>" + (tab === "new" ? "Nothing to review. CC your records address and new emails appear here." : tab === "filed" ? "Nothing filed from email yet." : "Nothing marked not SR&amp;ED.") + "</p></div>";
       return '<section class="stack ib" aria-labelledby="h-main">' +
-        h.pageHead("Email inbox", '<span class="soft">Your email inbox.</span> CC one address and your emails land here.',
-          "Technical emails and meeting minutes are some of the best evidence you have, because they were written at the time. CC your records address and they land here, dated, ready to file.", "") +
+        h.pageHead("Email inbox", "Email inbox",
+          "CC one address on project emails and they arrive here, dated and ready to file.", "") +
         h.flashHtml() + addrCard + (addr ? '<div class="ib-head"><h2>Inbox</h2>' + tabs + "</div>" + listHtml : "") + lists + "</section>";
     }
     function findItem(id) { return items().find(function (m) { return String(m.id) === String(id); }); }

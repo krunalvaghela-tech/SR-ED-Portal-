@@ -133,7 +133,7 @@
       else if (canAccept()) { t = "Your portal is read-only until " + esc(co()) + " accepts the terms."; b = "One person accepts once for the whole company. Look around as much as you like; adding records, uploading files and logging time unlock after that."; }
       else { t = "Read-only until someone from " + esc(co()) + " accepts the terms."; b = "A company admin or staff member accepts them once for the whole company. Then records unlock."; btn = "See status"; }
       return '<div class="lockbar" role="region" aria-label="Terms acceptance"><span class="lb-ico" aria-hidden="true">' + icon("lock-simple") + "</span>" +
-        '<div class="lb-t"><b>' + t + "</b><span>" + b + '</span></div><a class="btn small" href="#accept">' + btn + ' <span class="arr" aria-hidden="true">&rarr;</span></a></div>';
+        '<div class="lb-t"><b>' + t + "</b><span>" + b + '</span></div><a class="btn small" href="#accept">' + btn + '</a></div>';
     }
 
     /* ---------- the form ---------- */
@@ -207,20 +207,20 @@
       var c = current(), head, body = "";
       var updated = hadOlder() && !c ? '<p class="notice"><b>The terms were updated on ' + VERSION_LABEL + ".</b> Please review and accept the new version.</p>" : "";
       if (live() && S.err) {
-        head = h.pageHead("Terms acceptance", '<span class="soft">Almost ready.</span> The terms record isn’t set up yet.', "", "");
+        head = h.pageHead("Terms acceptance", "Terms are not set up yet", "", "");
         body = '<div class="card stack-sm"><p>Records stay locked until the portal can save a record of who accepted the terms. Ask your portal administrator to run <code>supabase/terms.sql</code>, then reload this page.</p>' +
           '<p class="hint">Details: ' + esc(S.err) + '</p><div class="row"><button class="btn alt" type="button" data-act="reload">Reload</button></div></div>';
       } else if (c) {
-        head = h.pageHead("Terms acceptance", '<span class="soft">You’re all set.</span> Records are unlocked.', "", "");
+        head = h.pageHead("Terms acceptance", "You’re all set", "", "");
         body = '<div class="card acc-done' + (justAccepted ? " fresh" : "") + '"><span class="seal" aria-hidden="true"><span class="seal-ring"></span><span class="seal-t">Accepted<small>' + esc(dateOnly(c.at)) + "</small></span></span>" +
           '<div class="stack-sm"><p><b>' + esc(co()) + "</b> accepted the terms on " + stamp(c.at) + ", by " + who(c) + ". This covers everyone on your team.</p>" +
-          '<div class="row"><button class="btn" type="button" data-act="wizard">Run guided setup</button><a class="btn alt" href="#evidence">File a record</a><a class="btn alt" href="#inbox">Set up email-in</a><a class="btn alt" href="#portal-guide">Take the portal guide</a></div></div></div>' +
+          '<div class="row"><button class="btn" type="button" data-act="wizard">Run guided setup</button><a class="btn alt" href="#evidence">Add a record</a><a class="btn alt" href="#inbox">Set up the email inbox</a><a class="btn alt" href="#portal-guide">Take the portal guide</a></div></div></div>' +
           recordHtml();
         justAccepted = false;
       } else {
         var lead = canAccept() ? "You can look around now. To add records, upload files or log time, one person from your company accepts these terms, once. A company admin or any staff member can do it." :
           "You can look around now. Records unlock once a company admin or staff member from " + esc(co()) + " accepts these terms.";
-        head = h.pageHead("Before you start", '<span class="soft">One step before you start.</span> Accept the terms of use.', lead, "");
+        head = h.pageHead("Before you start", "Accept the terms of use", lead, "");
         var form = canAccept() ? acceptForm() :
           '<div class="card acc-wait"><span class="acc-done-ico" aria-hidden="true">' + icon("clock") + '</span><div class="stack-xs"><b>Waiting for someone from ' + coEnd() + "</b>" +
           '<span class="hint">' + (h.role === "kv" ? "KV staff can’t accept on a client’s behalf." : "Advisors have view-only access, so a company admin or staff member accepts.") + " Let them know it’s waiting.</span></div></div>";
@@ -239,8 +239,8 @@
     }
     function vTerms() {
       return '<section class="stack terms" aria-labelledby="h-main">' +
-        h.pageHead("Terms of use", '<span class="soft">Terms of use.</span> What we promise, and what we don’t.',
-          "Version " + VERSION_LABEL + ". Short and in plain words on purpose. If anything is unclear, ask us before you rely on the portal.", "") +
+        h.pageHead("Terms of use", "Terms of use",
+          "What we promise, and what we don’t, in plain words. If anything is unclear, ask us.", "", ["Version " + VERSION_LABEL]) +
         statusCard() + shortVersion() +
         '<section class="card tp-more" aria-labelledby="h-more"><h2 id="h-more">The details</h2>' + detailsHtml() + "</section>" +
         recordHtml() + "</section>";

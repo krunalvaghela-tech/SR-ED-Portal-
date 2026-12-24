@@ -25,8 +25,8 @@
     }
     function plan(d) {
       return [
-        {at: h.addDays(d.yearEnd, -90), t: "Quarter-four check", who: "Project leads", go: "projects",
-         b: "Every project has its uncertainty and work written up (T661 lines 242 and 244). Close open gap alerts."},
+        {at: h.addDays(d.yearEnd, -90), t: "Check before year end", who: "Project leads", go: "projects",
+         b: "Every project has its uncertainty and work written up (T661 lines 242 and 244). Clear the to-do list."},
         {at: d.yearEnd, t: "Year end", who: "Everyone", go: "time",
          b: "Submit the last weekly timesheet. Record any equipment bought or leased for SR&ED this year."},
         {at: h.addDays(d.yearEnd, 30), t: "Records lock", who: "Company admin", go: "strength",
@@ -35,7 +35,7 @@
          b: "Final payroll register, T4 summary, general ledger, and every grant or subsidy received for the year."},
         {at: h.addDays(d.yearEnd, 75), t: "Binder to your advisor", who: "Company admin", go: "export",
          b: "Export the binder and send it to your accountant or SR&ED advisor."},
-        {at: h.addDays(d.yearEnd, 120), t: "Narratives and overhead method", who: "Technical lead", go: "projects",
+        {at: h.addDays(d.yearEnd, 120), t: "Project descriptions and overhead method", who: "Technical lead", go: "projects",
          b: "Approve the T661 project descriptions, including results (line 246). Agree the overhead method: proxy or traditional. It is chosen on the T661 and cannot be changed later."},
         {at: h.addDays(d.t2, -30), t: "Final sign-off", who: "Owner", go: "strength",
          b: "Review the claim, the cost figures and the claim-strength score with your advisor."},
@@ -77,8 +77,7 @@
           (y <= h.today && n2 >= 0 && h.canWrite ? '<label class="check tight"><input type="checkbox" data-c="filed" data-ye="' + y + '"' + (filed ? " checked" : "") + ' data-fk="c-filed-' + y + '"><span>Filed</span></label>' : "") + "</td></tr>");
       }
       return '<section class="stack" aria-labelledby="h-main">' +
-        '<div class="stack-sm"><h1 id="h-main"><span class="soft">Your year ends ' + h.longDate(ye) + ".</span> The claim is due " + h.longDate(d.sred) + ".</h1>" +
-        '<p class="lead">Every date here comes from your year end, using CRA’s rules. Change the year end and all of them move, including the plan for what to hand in and when.</p></div>' +
+        h.pageHead("Deadlines", "Deadlines", "Every date is worked out from your year end, using CRA’s rules. Change the year end and they all move.", "", ["Year ends " + h.longDate(ye), "Claim due " + h.longDate(d.sred)]) +
         '<div class="card stack-sm"><h2>Your company’s year end</h2><div class="fields">' +
           '<div class="field"><label for="c-ye">Last day of the tax year</label><input id="c-ye" type="date" value="' + ye + '" data-c="ye"' + (mgr ? "" : " disabled") + ' data-fk="c-ye">' +
           '<p class="hint">Most companies use December 31. Many use March 31 or June 30. It is on your last T2 return.</p></div>' +
@@ -88,7 +87,7 @@
           '<p class="hint">If yes, and last year’s taxable income was within the business limit, the tax balance is due 3 months after year end instead of 2.</p></div>' +
         "</div>" + (mgr ? "" : '<p class="hint">Only a company admin can change the year end.</p>') + "</div>" +
         '<div class="tiles dls">' + cards + "</div>" +
-        '<div class="stack-sm"><h2>What to hand in, and when</h2><p class="lead">Ten steps from three months before year end to the final deadline. Each one links to the page where it gets done.</p></div>' +
+        '<div class="stack-sm"><h2>What to hand in, and when</h2><p class="lead">Ten steps, from three months before year end to the final deadline.</p></div>' +
         '<ol class="plan-tl">' + steps + "</ol>" +
         '<div class="card stack-sm"><h2>Claim years still open</h2><p class="hint">Because the deadline is 18 months, two claim years are often open at the same time. Mark each one filed when it goes in.</p>' +
           '<div class="table-wrap"><table><thead><tr><th>Tax year</th><th>T2 due</th><th>SR&amp;ED due</th><th class="r">Days left</th><th>Status</th><th></th></tr></thead><tbody>' + years.join("") + "</tbody></table></div></div>" +
@@ -205,17 +204,16 @@
           else ctl = '<div class="seg" role="group" aria-label="' + esc(it.t) + '">' + [["yes", "In"], ["no", "Missing"], ["na", "N/A"]].map(function (o) {
               var on = v.st === o[0] || (!v.st && o[0] === "no");
               return '<button type="button" class="seg-b' + (on ? " on" : "") + '" aria-pressed="' + on + '" data-c="item" data-k="' + it.k + '" data-v="' + o[0] + '"' + (wr ? "" : " disabled") + ' data-fk="c-' + it.k + "-" + o[0] + '">' + o[1] + "</button>"; }).join("") + "</div>";
-          return '<li class="ck' + (v.na ? " na" : "") + '"><div class="ck-t"><b>' + esc(it.t) + '</b><span class="ck-w" title="Weight in the score">×' + it.w + '</span><p class="small muted">' + esc(it.h) + ' <a href="#' + it.go + '">Open</a></p></div><div class="ck-c' + (v.auto ? " auto" : "") + '">' + ctl + "</div></li>";
+          return '<li class="ck' + (v.na ? " na" : "") + '"><div class="ck-t"><b>' + esc(it.t) + '</b><p class="small muted">' + esc(it.h) + ' <a href="#' + it.go + '">Open</a></p></div><div class="ck-c' + (v.auto ? " auto" : "") + '">' + ctl + "</div></li>";
         }).join("");
         return '<details class="card proj ckcat"' + (ci < 2 || (x.pct != null && x.pct < 65) ? " open" : "") + '><summary><span class="sname">' + esc(c.t) + "</span>" +
-          '<span class="pill ' + (x.pct == null ? "quiet" : rating(x.pct)[0]) + '">' + (x.pct == null ? "N/A" : x.pct + "%") + "</span>" + icon("arrow-right", "chev") + '</summary><div class="body">' +
+          '<span class="pill ' + (x.pct == null ? "quiet" : rating(x.pct)[0]) + '">' + (x.pct == null ? "N/A" : x.pct + "%") + "</span>" + icon("caret-down", "chev") + '</summary><div class="body">' +
           '<p class="small muted">' + esc(c.why) + "</p>" +
           (c.none && wr ? '<label class="check tight"><input type="checkbox" data-c="none" data-cat="' + c.id + '"' + (allNa ? " checked" : "") + ' data-fk="c-none-' + c.id + '"><span>We have none of these this year</span></label>' : "") +
           '<ul class="cks">' + items + "</ul></div></details>";
       }).join("");
       return '<section class="stack" aria-labelledby="h-main">' +
-        '<div class="stack-sm"><h1 id="h-main"><span class="soft">Claim strength ' + sc.pct + "%.</span> " + (r[1] === "Strong" ? "Ready for your advisor to review." : "Here is what to collect next.") + "</h1>" +
-        '<p class="lead">For each cost you claim, CRA expects certain proof. This list asks for it, item by item, and scores how complete your records are. The score does not predict what CRA will decide. Items marked automatic update from the rest of the portal.</p></div>' +
+        h.pageHead("Claim strength", "Claim strength", "For each cost you claim, CRA expects certain proof. This list shows what you have and what’s missing. It measures how complete your records are, not what CRA will decide.", "", [sc.pct + "% complete", r[1]]) +
         '<div class="dash-row">' +
           '<div class="card ready"><div class="ring" role="img" aria-label="Claim strength ' + sc.pct + ' percent"><svg viewBox="0 0 120 120"><circle class="ring-bg" cx="60" cy="60" r="' + R + '"/><circle class="ring-fg" cx="60" cy="60" r="' + R + '" stroke-dasharray="' + C.toFixed(1) + '" stroke-dashoffset="' + off.toFixed(1) + '" style="--c:' + C.toFixed(1) + '"/></svg>' +
             '<span class="ring-num"><b>' + sc.pct + '%</b><small>' + r[1].toLowerCase() + "</small></span></div>" +
