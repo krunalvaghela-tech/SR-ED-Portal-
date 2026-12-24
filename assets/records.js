@@ -175,7 +175,7 @@
             '<ol class="rv-list">' + qs + "</ol></div>" +
           '<div class="stack">' +
             '<div class="card stack-sm"><h2>How a review works</h2><ol class="rv-steps">' + STEPS.map(function (x) { return "<li><b>" + x[0] + "</b><span>" + x[1] + "</span></li>"; }).join("") + "</ol>" +
-              '<p class="hint">CRA aims to finish reviews of refundable claims within 180 days of receiving a complete claim. Source: <a href="https://www.canada.ca/en/revenue-agency/services/scientific-research-experimental-development-tax-incentive-program/technical-review-a-guide-claimants.html" target="_blank" rel="noopener">The SR&amp;ED Review Process: A Guide for Claimants</a>, CRA.</p></div>' +
+              '<p class="hint">CRA aims to finish reviews of refundable claims within 180 days of receiving a complete claim, or 90 days if every project was pre-approved. Source: <a href="https://www.canada.ca/en/revenue-agency/services/scientific-research-experimental-development-tax-incentive-program/technical-review-a-guide-claimants.html" target="_blank" rel="noopener">The SR&amp;ED Review Process: A Guide for Claimants</a>, CRA.</p></div>' +
             '<div class="card stack-sm"><h2>Who to have ready</h2><p class="hint">Reviewers interview the people who did or supervised the work, plus someone who can explain the records.</p>' +
               (people ? '<ul class="rv-people">' + people + "</ul>" : '<p class="hint">No hours logged to this project this week.</p>') + "</div>" +
             '<div class="card stack-sm"><h2>In the interview</h2><ul class="plain">' + TIPS.map(function (t) { return "<li>" + t + "</li>"; }).join("") + "</ul></div>" +

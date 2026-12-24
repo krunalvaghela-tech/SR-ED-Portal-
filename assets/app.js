@@ -292,17 +292,11 @@
     var g = gaps(), due = claimDue(), dLeft = days(TODAY, due), t2 = addMonthsCRA(yearEnd(), 6), t2Left = days(TODAY, t2);
     var hi = g.filter(function (x) { return x.sev === "high"; });
     if (dLeft >= 0 && dLeft <= 45) return {t: "File your SR&ED claim. It is due in " + plural(dLeft, "day", "days") + ".", d: "The deadline is " + longDate(due) + " and CRA cannot extend it.", go: "deadlines", b: "See the deadline"};
-    if (hi.length) return {t: hi[0].title + ".", d: hi[0].detail + (hi.length > 1 ? " " + plural(hi.length - 1, "more item needs", "more items need") + " attention after this." : ""), go: hi[0].go, b: hi[0].label};
+    if (hi.length) return {t: hi[0].title + ".", d: hi[0].detail + (g.length > 1 ? " " + plural(g.length - 1, "more gap", "more gaps") + " after this one." : ""), go: hi[0].go, b: hi[0].label};
     if (t2Left >= 0 && t2Left <= 60) return {t: "Your T2 return is due in " + plural(t2Left, "day", "days") + ".", d: "File the SR&ED claim with it on " + longDate(t2) + " to get your refund sooner.", go: "deadlines", b: "See the plan"};
     if (g.length) return {t: g[0].title + ".", d: g[0].detail, go: g[0].go, b: g[0].label};
     return {t: "You’re up to date.", d: "File records as the work happens this week, and log hours on Monday.", go: "evidence", b: "File a record"};
   }
-  function focusHtml() {
-    var f = focusItem();
-    return '<div class="focus"><span class="focus-ico">' + icon("target") + '</span><div class="focus-b"><p class="focus-k">Today’s focus</p><p class="focus-t">' + esc(f.t) + '</p><p class="focus-d">' + esc(f.d) + "</p></div>" +
-      '<a class="focus-btn" href="#' + f.go + '">' + esc(f.b) + ' <span aria-hidden="true">&rarr;</span></a></div>';
-  }
-
   /* ---------- the binder, section by section ---------- */
   function binderParts() {
     var rc = recordCounts(), g = gaps(), c = completion();
@@ -383,30 +377,22 @@
   }
 
   function vOverview() {
-    var g = gaps(), c = completion(), first = g[0];
+    var g = gaps(), c = completion();
     var high = g.filter(function (x) { return x.sev === "high"; }).length;
     var due = claimDue(), left = days(TODAY, due);
     var monthN = state.evidence.filter(function (e) { return e.date.slice(0, 7) === TODAY.slice(0, 7); }).length;
     var sc = CLAIM ? CLAIM.score() : null, strength = sc ? sc.pct : null;
-    var heroH1 = g.length ?
-      '<span class="soft">' + plural(g.length, "gap", "gaps") + " to close.</span> Then your " + YEAR + " binder is ready." :
-      '<span class="soft">Nothing missing.</span> Your ' + YEAR + " binder is ready.";
-    var cta = first ?
-      '<a class="btn" href="#' + first.go + '">Fix the first gap <span class="arr" aria-hidden="true">&rarr;</span></a>' :
-      '<a class="btn" href="#export">Export the binder <span class="arr" aria-hidden="true">&rarr;</span></a>';
+    var f = focusItem(), pk = PACKAGE ? PACKAGE.status().all : null, R = 97, C = 2 * Math.PI * R;
+    var stat = function (href, label, value, sub) { return '<a href="#' + href + '"><span>' + label + "</span><b>" + value + "</b><span>" + sub + "</span></a>"; };
+    var hero = '<header class="kvh"><div class="kvh-top"><div><p class="eyebrow">Tax year ' + YEAR + '</p><h1 id="h-main">' +
+      (g.length ? '<span class="soft">' + plural(g.length, "gap", "gaps") + ' to close.</span> Then your <span class="grad">' + YEAR + " binder</span> is ready." : '<span class="soft">Nothing missing.</span> Your <span class="grad">' + YEAR + " binder</span> is ready.") + "</h1>" +
+      '<p class="kvh-sub"><b>Do this next: ' + esc(f.t) + "</b> " + esc(f.d) + '</p><div class="kvh-act"><a class="btn" href="#' + f.go + '">' + esc(f.b) + ' <span class="arr" aria-hidden="true">&rarr;</span></a><a class="btn alt" href="#evidence">' + icon("plus") + "File a record</a></div></div>" +
+      (strength == null ? "" : '<a class="kvh-ring" href="#strength" aria-label="Claim strength ' + strength + ' percent. See details"><svg viewBox="0 0 212 212" aria-hidden="true"><circle class="bg" cx="106" cy="106" r="' + R + '"/><circle class="fg" cx="106" cy="106" r="' + R + '" stroke-dasharray="' + C.toFixed(1) + '" stroke-dashoffset="' + (C * (1 - strength / 100)).toFixed(1) + '" style="--c:' + C.toFixed(1) + '"/></svg><span aria-hidden="true"><b>' + strength + "<small>%</small></b><em>claim strength</em></span></a>") + "</div>" +
+      '<nav class="kvh-stats" aria-label="Claim figures">' + stat("evidence", "Records filed", String(state.evidence.length), monthN + " this month") +
+        (pk == null ? "" : stat("package", "Claim package", pk + "<small>% ready</small>", "Form T661 order")) +
+        stat("deadlines", "Claim due", left >= 0 ? left + "<small> days</small>" : "Passed", longDate(due)) + stat("gaps", "Open gaps", String(g.length), high + " to fix first") + "</nav></header>";
     var tabs = '<nav class="ptabs" aria-label="Overview sections">' + [["overview", "Overview"], ["projects", "Projects"], ["deadlines", "Deadlines"], ["strength", "Claim strength"]].map(function (t) {
       return '<a class="ptab' + (t[0] === "overview" ? " on" : "") + '" href="#' + t[0] + '"' + (t[0] === "overview" ? ' aria-current="page"' : "") + ">" + t[1] + "</a>"; }).join("") + "</nav>";
-
-    // the four figures, as one strip
-    var cell = function (href, label, value, sub, cls) {
-      return '<a class="st" href="#' + href + '"><span class="st-l">' + label + '</span><span class="st-v num' + (cls ? " " + cls : "") + '">' + value + '</span><span class="st-s">' + sub + "</span></a>";
-    };
-    var strip = '<section class="card st-strip" aria-label="Claim figures">' +
-      cell("evidence", "Records filed", String(state.evidence.length), monthN + " this month, " + plural(state.projects.length, "project", "projects")) +
-      cell("strength", "Claim strength", strength == null ? "&ndash;" : strength + "%", strength == null ? "Not scored yet" : strength >= 85 ? "Records largely complete" : strength >= 65 ? "Some records missing" : "Many records missing") +
-      cell("deadlines", "Claim due", left >= 0 ? left + "<small> days</small>" : "Passed", longDate(due)) +
-      cell("gaps", "Open gaps", String(g.length), high + " to fix first, " + (g.length - high) + " soon", g.length ? "warn" : "") +
-      "</section>";
 
     // the main chart
     var trailCard = '<section class="card tr-card" aria-labelledby="h-trail"><div class="row between"><div class="stack-xs"><h2 id="h-trail">Evidence trail</h2>' +
@@ -454,9 +440,7 @@
     var recentCard = '<div class="card ov-card"><div class="row between"><h2>Recent records</h2><a class="link-sm" href="#evidence">All records</a></div><ul class="recent">' + (recent || '<li class="muted">No records yet</li>') + "</ul></div>";
 
     return '<section class="stack ov" aria-labelledby="h-main">' +
-      pageHead("Overview", heroH1, "", '<a class="btn alt" href="#evidence">' + icon("plus") + "File a record</a>" + cta) +
-      tabs + flashHtml() + setupHtml() + focusHtml() +
-      strip + trailCard + binderHtml() +
+      hero + tabs + flashHtml() + setupHtml() + trailCard + binderHtml() +
       '<div class="ov-grid g2">' + needsCard + strengthCard + "</div>" +
       '<div class="ov-grid g2">' + projectsCard + hoursCard + "</div>" +
       '<div class="ov-grid g2">' + recentCard + (GUIDE ? GUIDE.overviewCard() : "") + "</div>" +
@@ -1095,6 +1079,25 @@
     Object.keys(CLAIM.icons).forEach(function (k) { NAV_ICON[k] = CLAIM.icons[k]; });
     Object.keys(CLAIM.views).forEach(function (k) { VIEWS[k] = CLAIM.views[k]; });
   }
+  /* ---------- claim package, equipment, pre-claim approval (assets/package.js) ---------- */
+  var PROV_FORM = {MB: "Manitoba: Schedule 380", BC: "British Columbia: Form T666", AB: "Alberta: Schedule 29 with the AT1 return", NB: "New Brunswick: Schedule 360", NS: "Nova Scotia: Schedule 340", NL: "Newfoundland and Labrador: Schedule 301", YT: "Yukon: Schedule 442", PE: "No provincial R&D credit in PEI", NT: "No territorial R&D credit", NU: "No territorial R&D credit"};
+  var PACKAGE = window.SRED_PACKAGE ? window.SRED_PACKAGE({
+    esc: esc, icon: icon, money: money, fmt: fmt, longDate: longDate, plural: plural, addDays: addDays, yearEnd: yearEnd, yearStart: yearStart, claimDue: claimDue, fundingTotal: fundingTotal,
+    get state() { return state; }, get mode() { return MODE; }, get today() { return TODAY; }, get orgName() { return companyName(); }, get canWrite() { return canWrite() && termsOpen(); },
+    company: company, projName: function (id) { return project(id).name; }, provForm: function () { return PROV_FORM[company().province] || "Your advisor confirms the form for your province"; },
+    pageHead: pageHead, allows: function (f) { return !GUIDE || GUIDE.allows(f); }, upsell: function (a, b) { return GUIDE ? GUIDE.upsell(a, b) : ""; },
+    fillEstimate: function (o) { if (GUIDE) GUIDE.fillEstimate(o); }, setTab: function (t) { nextTab = t; },
+    savePkg: function () { persist.pkg(); }, render: function () { render(); }, toast: function (t, b) { toast(t, b); }
+  }) : null;
+  var nextTab = "";
+  if (PACKAGE) {
+    var putNav = function (key, before, after) {
+      var i = NAV.findIndex(function (n) { return n[0] === (before || after); });
+      NAV.splice(i < 0 ? NAV.length : before ? i : i + 1, 0, PACKAGE.nav[key]); ROUTES.push(key); NAV_ICON[key] = PACKAGE.icons[key]; VIEWS[key] = PACKAGE.views[key];
+    };
+    putNav("equipment", null, "funding"); putNav("package", "export", null);
+    state.pkg = PACKAGE.sample();
+  }
   var HELP = window.SRED_HELP ? window.SRED_HELP({
     esc: esc, icon: icon, get route() { return route; },
     paid: function () { return GUIDE && GUIDE.paid ? GUIDE.paid() : true; },
@@ -1109,6 +1112,7 @@
     NAV.splice(pAt < 0 ? NAV.length : pAt, 0, ["company", "16", "Company"]); ROUTES.push("company");
     NAV_ICON.company = "buildings"; NAV_GROUP.company = "Account"; delete NAV_GROUP.plans;
     Object.keys(GUIDE.views).forEach(function (k) { VIEWS[k] = GUIDE.views[k]; });
+    if (PACKAGE) putNav("approval", null, "eligibility");
   }
 
   /* ---------- evidence boxes and CRA review prep (assets/records.js) ---------- */
@@ -1202,7 +1206,7 @@
     out.push(cur);
     return out.filter(function (x) { return x.items.length; });
   }
-  var DOTS = ["#D4A13F", "#6C9BD2", "#5FB49C", "#C98B6B", "#8FA3BD", "#7FB8C9"];
+  var DOTS = ["#2dd4bf", "#7dd3fc", "#fcd34d", "#fda4af", "#c4b5fd", "#cbd5e1"];
   function renderSideExtras() {
     var sp = document.getElementById("sideProjects");
     if (sp) {
@@ -1267,7 +1271,7 @@
         icon(NAV_ICON[it[0]]) + '<span class="tab-label">' + esc(it[2]) + "</span>" +
         (it[0] === "gaps" && n ? '<span class="count" aria-label="' + plural(n, "open gap", "open gaps") + '">' + n + "</span>" : "") +
         (it[0] === "inbox" && CAPTURE && CAPTURE.newCount() ? '<span class="count new" aria-label="' + plural(CAPTURE.newCount(), "email", "emails") + ' to review">' + CAPTURE.newCount() + "</span>" : "") +
-        (GUIDE && GUIDE.locked && GUIDE.locked(it[0]) ? '<span class="tab-lock" title="Growth and Scale plans">' + icon("lock-simple") + '<span class="sr">Included in Growth and Scale</span></span>' : "") + "</a>";
+        ((GUIDE && GUIDE.locked && GUIDE.locked(it[0])) || (PACKAGE && PACKAGE.locked(it[0])) ? '<span class="tab-lock" title="Growth and Scale plans">' + icon("lock-simple") + '<span class="sr">Included in Growth and Scale</span></span>' : "") + "</a>";
     };
     nav.innerHTML = navSections().map(function (sec, i) {
       if (!sec.label) return sec.items.map(tabHtml).join("");
@@ -1323,7 +1327,7 @@
   function routeFromHash() {
     var h = (location.hash || "").replace("#", "");
     var m = /^project\/([\w-]+)$/.exec(h);
-    if (m) { if (curProject !== m[1]) state.ptab = "overview"; curProject = m[1]; return "project"; }
+    if (m) { if (curProject !== m[1]) state.ptab = "overview"; if (nextTab) { state.ptab = nextTab; nextTab = ""; } curProject = m[1]; return "project"; }
     if (h === "accept" && TERMS) return "accept";
     return ROUTES.indexOf(h) >= 0 ? h : "overview";
   }
@@ -1355,7 +1359,7 @@
     var act = t.getAttribute("data-act");
 
     if (act === "reset") {
-      state = seed();
+      state = seed(); if (PACKAGE) state.pkg = PACKAGE.sample();
       state.flash = {text: "Sample data restored."};
       render();
       return;
@@ -1785,6 +1789,12 @@
 
   /* ---------- persistence: no-ops in demo mode ---------- */
   var timers = {};
+  async function readPkg(org, ye) {
+    try {
+      var r = await sb.from("claim_package").select("data").eq("org_id", org).eq("year_end", ye).maybeSingle();
+      return {ok: !r.error, data: r.data ? r.data.data || {} : null};
+    } catch (e) { return {ok: false, data: null}; }
+  }
   function later(key, fn, ms) { clearTimeout(timers[key]); timers[key] = setTimeout(fn, ms || 600); }
   var persist = {
     projectField: function (pid, key, value) {
@@ -1860,6 +1870,25 @@
       if (MODE !== "live" || !canWrite()) return;
       sb.from("claim_checklist").upsert({org_id: orgId, year_end: ye || yearEnd(), item: item, status: status, updated_by: me && me.id}, {onConflict: "org_id,year_end,item"})
         .then(function (r) { check(r, "the checklist"); });
+    },
+    // One row per company and tax year holds the claim package, equipment register and pre-claim drafts.
+    // It only saves over a package that loaded properly, so a failed read can never blank real data.
+    pkg: function () {
+      if (MODE !== "live" || !canWrite()) return;
+      if (!state.pkgOk) { toast("Not saved: the claim package did not load. Reload the page and try again.", true); return; }
+      var org = orgId, st = state;
+      later("pkg", async function () {
+        if (state !== st || orgId !== org) return;
+        var ye = yearEnd();
+        if (ye !== st.pkgYear) {      // the year end changed: use that year's package if there is one, else carry this one over
+          var got = await readPkg(org, ye);
+          if (!got.ok) { toast("Not saved: the claim package did not load. Reload the page and try again.", true); return; }
+          st.pkgYear = ye;
+          if (got.data) { st.pkg = got.data; render(); toast("Loaded the claim package saved for " + longDate(ye) + "."); return; }
+        }
+        var r = await sb.from("claim_package").upsert({org_id: org, year_end: ye, data: JSON.parse(JSON.stringify(st.pkg || {})), updated_by: me && me.id}, {onConflict: "org_id,year_end"});
+        check(r, "the claim package");
+      }, 600);
     },
     threshold: function (n) {
       if (MODE !== "live" || !canManage()) return;
@@ -1995,6 +2024,10 @@
       });
     } catch (e) {}
     if (fresh.yearEnd) YEAR = fresh.yearEnd.slice(0, 4);
+    // The claim package is optional too: it exists once supabase/claim_package.sql has run.
+    fresh.pkgYear = fresh.yearEnd || YEAR + "-12-31";
+    var pk = await readPkg(orgId, fresh.pkgYear);
+    fresh.pkgOk = pk.ok; fresh.pkg = pk.data || {};
     entryIds = {};
     var weeks = pastWeeks(8);
     people.forEach(function (p) {
@@ -2395,7 +2428,7 @@
     state.projects.forEach(function (p) { out.push({kind: "Project", label: p.name, icon: "flask", go: "project/" + p.id}); });
     [["File a record", "evidence", "plus"], ["Write meeting minutes", "evidence", "clipboard-text", "minutes"], ["Log an experiment", "evidence", "test-tube", "experiment"], ["Record a technical decision", "evidence", "lightbulb", "decision"], ["Email inbox: CC address", "inbox", "envelope"], ["Log this week’s hours", "time", "clock"], ["Log a grant or subsidy", "funding", "receipt"],
      ["Check a project’s eligibility", "eligibility", "list-checks"], ["Credit illustration", "claimable", "calculator"],
-     ["Change the year end", "deadlines", "calendar-blank"], ["Help and training", "", "question"], ["Guided setup", "", "rocket-launch"], ["Terms acceptance", "accept", "seal-check"], ["Copy the request list", "strength", "gauge"], ["Export the binder", "export", "books"]
+     ["Change the year end", "deadlines", "calendar-blank"], ["Help and training", "", "question"], ["Guided setup", "", "rocket-launch"], ["Terms acceptance", "accept", "seal-check"], ["Copy the request list", "strength", "gauge"], ["Prepare the claim package", "package", "seal-check"], ["Add equipment", "equipment", "test-tube"], ["Ask CRA for pre-claim approval", "approval", "shield-check"], ["Export the binder", "export", "books"]
     ].forEach(function (a) { out.push({kind: "Action", label: a[0], icon: a[2], go: a[1], tpl: a[3]}); });
     state.evidence.slice(-40).reverse().forEach(function (e) { out.push({kind: "Record", label: e.title, sub: e.date, icon: "files", go: "evidence"}); });
     return out;

@@ -17,14 +17,17 @@
     /* ---------- facts ---------- */
     var CLEAN_TECH_DUE = "2026-12-31";
     var PROVINCES = [
-      ["MB", "Manitoba", 0.15, "15%: half refundable, half non-refundable"],
-      ["BC", "British Columbia", 0.10, "10%, generally non-refundable"],
-      ["AB", "Alberta", 0.08, "8% to 20% where it applies, paid as a refundable grant"],
-      ["SK", "Saskatchewan", 0.10, "10%, refundable for eligible CCPCs"],
-      ["ON", "Ontario", 0.035, "Up to 3.5% OITC plus other R&D credits, mixed refundability"],
-      ["QC", "Quebec", 0, "Several refundable R&D credits; your advisor sets the rate"],
-      ["AT", "Atlantic provinces", 0.15, "Mostly 15%, mostly refundable"],
-      ["NA", "Territories or none", 0, "No provincial credit in this estimate"]
+      ["MB", "Manitoba", "15%", "half refundable, half non-refundable; fully refundable for work contracted to a qualifying research institute", function (n) { return n * 0.15; }],
+      ["BC", "British Columbia", "10%", "refundable for CCPCs up to the expenditure limit, otherwise non-refundable", function (n) { return n * 0.10; }],
+      ["AB", "Alberta", "8% to 20%", "a refundable grant on up to $4 million a year. This uses 8%; spending above your base level earns 20%", function (n) { return Math.min(n, 4e6) * 0.08; }],
+      ["SK", "Saskatchewan", "10%", "refundable for CCPCs on the first $2 million, with a $1 million yearly maximum", function (n) { return Math.min(n * 0.10, 1e6); }],
+      ["ON", "Ontario", "8% + 3.5%", "8% refundable innovation credit on up to $3 million for smaller companies, plus a 3.5% non-refundable credit", function (n) { return Math.min(n, 3e6) * 0.08 + n * 0.035; }],
+      ["QC", "Quebec", "30% / 20%", "refundable: 30% on the first $1 million above an exclusion threshold, then 20%. This takes off the $50,000 minimum threshold; contracts count at 50% in Quebec, so expect less", function (n) { var x = Math.max(0, n - 5e4); return Math.min(x, 1e6) * 0.30 + Math.max(0, x - 1e6) * 0.20; }],
+      ["NB", "New Brunswick", "15%", "fully refundable", function (n) { return n * 0.15; }],
+      ["NS", "Nova Scotia", "15%", "fully refundable", function (n) { return n * 0.15; }],
+      ["NL", "Newfoundland and Labrador", "15%", "fully refundable", function (n) { return n * 0.15; }],
+      ["YT", "Yukon", "15%", "fully refundable, plus 5% on amounts paid to Yukon University", function (n) { return n * 0.15; }],
+      ["NA", "PEI, NWT, Nunavut", "None", "no provincial or territorial R&D credit", function () { return 0; }]
     ];
     var QUESTIONS = [
       {k: "q1", t: "Was there a scientific or technological uncertainty that standard practice could not remove?",
@@ -71,10 +74,10 @@
        what: "Payments to colleges, universities and research institutes for SR&ED, such as an RRC Polytech research centre running your tests.",
        ex: "$25,000 paid to an RRC centre for climatic chamber testing adds $20,000.",
        go: "funding", goT: "Log it in Finance"},
-      {n: "06", t: "Leases and capital equipment", rule: "Back in the claim", isNew: true,
-       what: "Equipment you buy or lease for SR&ED. Capital property acquired on or after December 16, 2024 can be claimed again, after a decade out of the program.",
-       ex: "A climatic test chamber bought in 2026 for the battery project.",
-       go: "learn", goT: "Read what changed"}
+      {n: "06", t: "Leases and capital equipment", rule: "Used 90% or more for SR&ED", isNew: true,
+       what: "New equipment acquired after December 15, 2024 and used 90% or more for SR&ED. Equipment used more than half the time, but under 90%, earns a smaller shared-use credit over two years. Land, buildings and leasehold interests are out, and used equipment earns no credit.",
+       ex: "A climatic test chamber bought new in 2026 and used only for the battery project.",
+       go: "equipment", goT: "Open the equipment register"}
     ];
     var PROGRAMS = [
       {t: "Clean Technology ITC", kind: "Tax credit", big: "Up to 30%", sub: "fully refundable",
@@ -137,9 +140,11 @@
       ["The RRC report is enough documentation.", "Also keep contracts, project plans, technical emails, test records, design iterations and evidence tying your people and costs to the experiments."]
     ];
     var NEWS = [
-      {d: "Dec 2024", t: "Leases and capital equipment are back.", b: "Capital property acquired on or after December 16, 2024 is eligible again, and the workshop now lists leases and capital equipment as a sixth cost category."},
-      {d: "Budget 2025", t: "The 35% limit rose to $6 million.", b: "Canadian-controlled private corporations get the enhanced 35% refundable credit on up to $6 million of spending a year, up from $3 million, for tax years starting on or after December 16, 2024."},
-      {d: "Dec 2024", t: "More growing companies keep the 35% rate.", b: "The limit now phases out between $15 million and $75 million of taxable capital, up from $10 to $50 million. Eligible Canadian public corporations can also get the enhanced rate."},
+      {d: "Nov 2026", t: "Proposed: more commercialization costs.", b: "Budget 2026 proposes to cover some regulatory approval, certification testing and patent registration costs for tax years starting after November 4, 2026. It is a proposal, not law. Keep the receipts and ask your advisor."},
+      {d: "May 2026", t: "A new Form T661.", b: "CRA posted version E (26). It adds a pre-claim approval box and case number (lines 212 and 214), shared-use equipment (line 504) and capital spending (line 390). The claim package follows this version."},
+      {d: "Apr 2026", t: "Ask CRA before you start.", b: "Pre-claim approval lets companies with under $25 million in gross income ask whether a planned project qualifies. CRA answers in 8 weeks, and a pre-approved claim that is reviewed is processed in 90 days instead of 180."},
+      {d: "Mar 2026", t: "The $6 million limit is law.", b: "CCPCs get the 35% credit on up to $6 million a year, for tax years beginning after December 15, 2024. The limit phases out between $15 and $75 million of taxable capital, or of average gross revenue if you choose that method. Eligible Canadian public corporations can qualify too."},
+      {d: "Mar 2026", t: "Equipment is back in the claim.", b: "New equipment acquired after December 15, 2024 and used 90% or more for SR&ED counts again. The credit on it is 40% refundable, not 100%."},
       {d: "In law now", t: "Clean Technology ITC, up to 30%.", b: "A fully refundable credit for clean tech capital, including Class 56 electric and hydrogen equipment. The key retroactive filing date is December 31, 2026."},
       {d: "Workshop", t: "Grants and SR&ED can stack.", b: "One project can have grant funding and an SR&ED claim. The grant comes off the costs you claim, so record every dollar."}
     ];
@@ -148,7 +153,7 @@
     function head(eyebrow, h1, lead) {
       return '<div class="stack-sm"><p class="eyebrow">' + eyebrow + '</p><h1 id="h-main">' + h1 + "</h1>" + (lead ? '<p class="lead">' + lead + "</p>" : "") + "</div>";
     }
-    var NOTE = '<p class="hint">General information from the RRC Polytech SR&amp;ED workshop (Deloitte) and federal announcements to Budget 2025. Rates and rules change, and proposals may not be law for your tax year. Your accountant or SR&amp;ED advisor decides what you claim.</p>';
+    var NOTE = '<p class="hint">General information from CRA pages, Bill C-15 (in law since March 26, 2026) and the RRC Polytech SR&amp;ED workshop (Deloitte), checked December 24, 2026. Rates and rules change, and proposals may not become law. Your accountant or SR&amp;ED advisor decides what you claim.</p>';
 
     /* ---------- eligibility ---------- */
     function eligResult() {
@@ -221,8 +226,7 @@
     /* ---------- claimable costs and estimator ---------- */
     function provCode(p) {
       if (!p) return "MB";
-      if (["NS", "NB", "PE", "NL"].indexOf(p) >= 0) return "AT";
-      if (["YT", "NT", "NU"].indexOf(p) >= 0) return "NA";
+      if (["PE", "NT", "NU"].indexOf(p) >= 0) return "NA";
       return PROVINCES.some(function (x) { return x[0] === p; }) ? p : "MB";
     }
     function estDefaults() {
@@ -238,17 +242,19 @@
         ["Overhead", s.overheadMode === "proxy" ? n("labour") * 0.55 : n("overhead")],
         ["Contracts (80%)", n("contracts") * 0.8],
         ["Third-party (80%)", n("third") * 0.8],
-        ["Capital and leases", n("capital")]
+        ["Capital equipment", n("capital")]
       ];
       var pool = parts.reduce(function (a, p) { return a + p[1]; }, 0);
       var net = Math.max(0, pool - n("grants"));
       var pv = PROVINCES.find(function (p) { return p[0] === s.prov; }) || PROVINCES[0];
-      var prov = net * pv[2];
+      var prov = pv[4](net);
       var fedBase = Math.max(0, net - prov);
       var LIMIT = 6000000, fed, refund;
+      // Refund rules: 100% of the 35% credit on current costs, 40% of it on capital property;
+      // above the limit, 40% of the 15% credit.
       if (s.ccpc === "yes") {
-        var hi = Math.min(fedBase, LIMIT), lo = Math.max(0, fedBase - LIMIT);
-        fed = hi * 0.35 + lo * 0.15; refund = hi * 0.35 + lo * 0.15 * 0.4;
+        var hi = Math.min(fedBase, LIMIT), lo = Math.max(0, fedBase - LIMIT), cap = pool ? n("capital") / pool : 0;
+        fed = hi * 0.35 + lo * 0.15; refund = hi * 0.35 * (1 - cap * 0.6) + lo * 0.15 * 0.4;
       } else { fed = fedBase * 0.15; refund = 0; }
       return {parts: parts, pool: pool, net: net, prov: prov, pv: pv, fed: fed, refund: refund, total: fed + prov, grants: n("grants")};
     }
@@ -269,7 +275,7 @@
         (r.grants ? '<li><span></span><span>Less grants and subsidies</span><span class="num">−' + money.format(r.grants) + "</span></li>" : "") +
         "</ul>" +
         '<p class="est-note">' + (s.ccpc === "yes" ? "About " + money.format(r.refund) + " of the federal credit could come back as cash, even with no tax owing." : "Non-CCPC federal credits are usually used against tax owing, not refunded.") +
-        " Provincial: " + esc(r.pv[3]) + ". CRA decides the final amount.</p></div>";
+        " " + esc(r.pv[1]) + " (" + esc(r.pv[2]) + "): " + esc(r.pv[3]) + ". CRA decides the final amount.</p></div>";
     }
     function num(id, label, val, hint) {
       return '<div class="field"><label for="' + id + '">' + label + '</label><div class="money-in"><span aria-hidden="true">$</span><input id="' + id + '" type="number" min="0" step="1000" inputmode="numeric" value="' + (Number(val) || 0) + '" data-g="est" data-k="' + id.slice(4) + '" data-fk="' + id + '"></div>' + (hint ? '<p class="hint">' + hint + "</p>" : "") + "</div>";
@@ -281,7 +287,7 @@
           (c.isNew ? '<span class="pill crit">New</span>' : "") + "</div><h2>" + esc(c.t) + '</h2><p class="cat-rule">' + esc(c.rule) + "</p>" +
           "<p>" + esc(c.what) + '</p><p class="cat-ex"><b>Example.</b> ' + esc(c.ex) + '</p><a class="row-link" href="#' + c.go + '">' + icon("arrow-right") + esc(c.goT) + "</a></article>";
       }).join("");
-      var provOpts = PROVINCES.map(function (p) { return '<option value="' + p[0] + '"' + (s.prov === p[0] ? " selected" : "") + ">" + esc(p[1]) + (p[2] ? " (" + Math.round(p[2] * 1000) / 10 + "%)" : "") + "</option>"; }).join("");
+      var provOpts = PROVINCES.map(function (p) { return '<option value="' + p[0] + '"' + (s.prov === p[0] ? " selected" : "") + ">" + esc(p[1]) + " (" + esc(p[2]) + ")" + "</option>"; }).join("");
       return '<section class="stack" aria-labelledby="h-main">' +
         head("What you can claim", '<span class="soft">Six kinds of cost.</span> Here is how each one is counted.',
           "SR&amp;ED pays back part of what you spend on eligible work: wages, materials, overhead, contracts, research payments and, again, equipment. Each has its own rule.") +
@@ -300,7 +306,7 @@
             (s.overheadMode === "actual" ? num("est-overhead", "Actual SR&amp;ED overhead", s.overhead) : "") +
             num("est-contracts", "Canadian contracts", s.contracts, "We count 80%.") +
             num("est-third", "Payments to colleges or institutes", s.third, "We count 80%.") +
-            num("est-capital", "Capital equipment and leases", s.capital, "Property acquired on or after Dec 16, 2024.") +
+            num("est-capital", "Capital equipment", s.capital, "New, acquired after Dec 15, 2024, and used 90% or more for SR&amp;ED. No land or buildings.") +
             num("est-grants", "Grants and subsidies for this work", s.grants, "Pre-filled from Finance and funding.") +
             '<div class="field"><label for="est-prov">Province</label><select id="est-prov" data-g="est" data-k="prov" data-fk="est-prov">' + provOpts + "</select></div>" +
             '<div class="field"><label for="est-ccpc">Company type</label><select id="est-ccpc" data-g="est" data-k="ccpc" data-fk="est-ccpc"><option value="yes"' + (s.ccpc === "yes" ? " selected" : "") + '>CCPC (35% on first $6M)</option><option value="no"' + (s.ccpc === "no" ? " selected" : "") + ">Other corporation (15%)</option></select></div>" +
@@ -308,15 +314,9 @@
           '<div id="est-out">' + estOut(s) + "</div>" +
         "</div>") +
         '<div class="card stack-sm"><h2>Rates across Canada</h2><div class="table-wrap"><table><thead><tr><th>Where</th><th>Credit rate</th><th>Refundable?</th></tr></thead><tbody>' +
-          "<tr><td>Federal</td><td>Up to 35% (CCPC) / 15% (other corporations)</td><td>Refundable for eligible CCPCs</td></tr>" +
-          "<tr><td>British Columbia</td><td>10%</td><td>Generally non-refundable</td></tr>" +
-          "<tr><td>Alberta</td><td>8% to 20% where it applies</td><td>Refundable grant</td></tr>" +
-          "<tr><td>Saskatchewan</td><td>10%</td><td>Refundable for eligible CCPCs</td></tr>" +
-          "<tr><td>Manitoba</td><td>15%</td><td>7.5% refundable / 7.5% non-refundable</td></tr>" +
-          "<tr><td>Ontario</td><td>Up to 3.5% OITC plus other R&amp;D credits</td><td>Mixed</td></tr>" +
-          "<tr><td>Quebec</td><td>Several refundable R&amp;D credits</td><td>Often highly refundable</td></tr>" +
-          "<tr><td>Atlantic provinces</td><td>Mostly 15%</td><td>Mostly refundable</td></tr>" +
-        '</tbody></table></div><p class="hint">Provincial rates depend on company status and size, the type of spending and each province’s rules. The estimate takes the provincial credit off the federal base, the way CRA treats it as government assistance.</p></div>' +
+          "<tr><td>Federal</td><td>35% (CCPC, on up to $6 million) / 15% (other corporations)</td><td>CCPC: 100% on current costs, 40% on capital property</td></tr>" +
+          PROVINCES.map(function (p) { return "<tr><td>" + esc(p[1]) + "</td><td>" + esc(p[2]) + "</td><td>" + esc(p[3].split(". This")[0]) + "</td></tr>"; }).join("") +
+        '</tbody></table></div><p class="hint">Checked against CRA, Alberta and Quebec pages on December 24, 2026. Provincial credits depend on company status and size, the type of spending and each province’s rules. The estimate takes the provincial credit off the federal base, the way CRA treats it as government assistance.</p></div>' +
         NOTE + "</section>";
     }
 
@@ -458,7 +458,7 @@
           "<p>The Income Tax Act (subsection 248(1)) defines it as a systematic investigation or search, in a field of science or technology, by experiment or analysis. It covers three kinds of work:</p>" +
           '<div class="trio"><div><b>Basic research</b><p class="small muted">Advancing scientific knowledge with no specific practical use in view.</p></div><div><b>Applied research</b><p class="small muted">Advancing scientific knowledge with a specific practical use in view.</p></div><div><b>Experimental development</b><p class="small muted">Achieving a technological advancement to create new, or improve existing, materials, devices, products or processes, including small improvements.</p></div></div>' +
           "<p>Support work also counts when it is needed for, and directly supports, that work in Canada: engineering, design, operations research, mathematical analysis, computer programming, data collection, testing and psychological research.</p>" +
-          "<p><b>How it is calculated.</b> Investment tax credits, plus an immediate deduction of eligible spending. CCPCs get up to 35% federally; large and non-CCPC corporations get 15%. Most provinces add their own credit. In Manitoba it is 15%, half of it refundable.</p>") +
+          "<p><b>How it is calculated.</b> Investment tax credits, plus an immediate deduction of eligible spending. CCPCs get up to 35% federally; large and non-CCPC corporations get 15%. Most provinces add their own credit. In Manitoba it is 15%, half of it refundable.</p><p><b>How long CRA takes.</b> Refundable claims accepted as filed are processed in 60 days. If CRA reviews the claim, it is 90 days when every project was pre-approved and 180 days otherwise. First-time claimants, and companies with no claim in three years, also meet CRA’s First-Time Claimant Advisory Service.</p>") +
         sec("g-tests", "The five tests", '<ol class="qs">' + tests + '</ol><p><a class="btn alt small" href="#eligibility">Run the eligibility check</a></p>') +
         sec("g-method", "The method",
           "<p>The work must be done by qualified people and follow a systematic investigation. In practice it is a loop:</p>" +
@@ -484,9 +484,9 @@
     /* ---------- membership ---------- */
     var PLANS = [
       {id: "starter", t: "Starter", m: 79, y: 790, who: "A small team with its first SR&ED project.",
-       f: ["1 company, up to 5 people", "3 active projects", "Evidence locker, 5 GB", "Weekly time and gap alerts", "Eligibility check, SR&ED guide and help answers"], no: ["Credit illustration and binder export", "Other funding programs and application guides", "Live training and onboarding"]},
+       f: ["1 company, up to 5 people", "3 active projects", "Evidence locker, 5 GB", "Weekly time and gap alerts", "Eligibility check, SR&ED guide and help answers"], no: ["Claim package, credit illustration and binder export", "Other funding programs and application guides", "Live training and onboarding"]},
       {id: "growth", t: "Growth", m: 199, y: 1990, best: true, who: "Companies claiming every year.",
-       f: ["Up to 25 people", "Unlimited projects", "Evidence locker, 50 GB", "Other funding: eligibility and how to apply", "Onboarding session and monthly SR&ED training", "Credit illustration and binder export", "1 free advisor seat (view only)", "Email support"]},
+       f: ["Up to 25 people", "Unlimited projects", "Evidence locker, 50 GB", "Other funding: eligibility and how to apply", "Onboarding session and monthly SR&ED training", "Claim package for your advisor (Form T661 layout)", "Credit illustration and binder export", "1 free advisor seat (view only)", "Email support"]},
       {id: "scale", t: "Scale", m: 449, y: 4490, who: "Larger R&D teams and groups of companies.",
        f: ["Unlimited people", "Up to 3 related companies", "Evidence locker, 1 TB", "Other funding: eligibility and how to apply", "Team training, claim walkthrough and funding coaching", "Audit log export", "Priority support"]}
     ];
@@ -663,6 +663,7 @@
       views: {eligibility: vEligibility, claimable: vClaimable, programs: vPrograms, learn: vLearn, plans: vPlans},
       overviewCard: overviewCard,
       estimate: function () { return allows("estimator") ? calc(gs.est || estDefaults()).total : null; },
+      fillEstimate: function (o) { gs.est = Object.assign(estDefaults(), gs.est || {}, o); save(); },
       planId: planId, limits: limits, allows: allows, upsell: upsell, LIMITS: LIMITS,
       locked: function (r) { return r === "programs" && !fundingAccess(); },
       paid: function () { return fundingAccess(); }

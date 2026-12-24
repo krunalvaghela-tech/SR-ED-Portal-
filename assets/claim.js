@@ -42,7 +42,7 @@
         {at: d.t2, t: "File with your T2 return", who: "Advisor", go: "deadlines", key: true,
          b: "File Form T661 and Schedule 31 with the T2, plus the provincial schedule (Manitoba: Schedule 380). This is the ideal date."},
         {at: h.addDays(d.sred, -90), t: "Last call", who: "Owner", go: "deadlines",
-         b: "If the claim has not gone in yet, file now. There is no extension."},
+         b: "CRA recommends filing at least 90 days before the deadline. After it, nothing can be added or corrected."},
         {at: d.sred, t: "SR&ED reporting deadline", who: "Advisor", go: "deadlines", key: true,
          b: "Last day CRA accepts the T661 and Schedule 31 for this year. Anything not reported by now is lost, including unpaid amounts."}
       ];
@@ -147,10 +147,10 @@
         {k: "tp_agree", w: 2, t: "Research agreements", h: "Who does what, and who owns the results.", go: "funding"},
         {k: "tp_reports", w: 1, t: "Their reports and test data", h: "A report alone is not enough: keep your own records too.", go: "evidence"}
       ]},
-      {id: "cap", t: "Leases and capital equipment", why: "Back in the claim for property acquired on or after December 16, 2024.", none: true, items: [
-        {k: "cap_agree", w: 2, t: "Purchase or lease agreements, with dates", h: "Showing the equipment was acquired on or after December 16, 2024.", go: "funding"},
-        {k: "cap_use", w: 1, t: "How much of its use is SR&ED", h: "A usage log or estimate per item.", go: "evidence"},
-        {k: "cap_new", w: 1, t: "Confirmation it was not used before", h: "Equipment used or acquired for use by someone else first does not qualify.", go: "funding"}
+      {id: "cap", t: "Leases and capital equipment", why: "New equipment acquired after December 15, 2024 and used 90% or more for SR&ED.", none: true, items: [
+        {k: "cap_agree", w: 2, t: "Purchase or lease agreements, with dates", h: "Showing the equipment was acquired after December 15, 2024.", go: "funding"},
+        {k: "cap_use", w: 1, t: "How much of its use is SR&ED", h: "A usage log per item. 90% or more counts in full; over 50% earns the shared-use credit.", go: "evidence"},
+        {k: "cap_new", w: 1, t: "Confirmation it was not used before", h: "Used equipment earns no credit.", go: "funding"}
       ]},
       {id: "fund", t: "Grants and other assistance", why: "Grants come off the claim. Missing one can mean paying credits back.", items: [
         {k: "fund_logged", w: 2, t: "Every grant, subsidy and contribution logged", h: "IRAP, Mitacs, wage subsidies, provincial programs.", go: "funding"},

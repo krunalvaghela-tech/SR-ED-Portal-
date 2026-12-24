@@ -9,7 +9,10 @@
   /* ---------- page transitions (View Transitions API where the browser has it) ---------- */
   function transition(fn) {
     if (reduced() || !document.startViewTransition || document.body.classList.contains("drawer-open")) { fn(); return; }
-    try { document.startViewTransition(fn); } catch (e) { fn(); }
+    var t;
+    try { t = document.startViewTransition(fn); } catch (e) { fn(); return; }
+    // a quick second click skips the first transition; that is expected, not an error
+    ["ready", "finished"].forEach(function (k) { if (t[k] && t[k].catch) t[k].catch(function () {}); });
   }
 
   /* ---------- the stamp: a record is dated and locked ---------- */
