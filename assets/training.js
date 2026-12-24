@@ -15,7 +15,7 @@
         steps: [
           ["Accept the terms of use", "One person from your company, a company admin or staff member, accepts the terms once for the whole company. Until then the portal is read-only: you can look around and take this guide, but not add records. The terms say what we promise and what we don’t: the portal stores and organizes records and helps you prepare for CRA’s questions, but it does not decide whether work qualifies or promise any credit, refund or review outcome.", "accept", "Open Terms acceptance"],
           ["Know the four questions every record answers", "CRA says documentation must show what work was done, who did it, when, and how the costs were worked out. Every page in the portal feeds one of those four answers."],
-          ["Find your way around", "The sidebar groups the portal into Records (the daily work), Review (checks and the binder), Plan and learn (guidance) and Account. Press Ctrl or Cmd + K to search any page, and the question mark at the top for quick answers."],
+          ["Find your way around", "The sidebar groups the portal into Your records (the daily work), Your claim (checks and the binder), Learn (guidance) and Account. Press Ctrl or Cmd + K to search any page, and the question mark at the top for quick answers."],
           ["Know who does what", "Company admins set up the company, the team and the plan. Staff file records and log hours. Advisors can read everything but change nothing. Your accountant or SR&ED advisor prepares and files the claim itself."]
         ],
         glossary: [
@@ -121,18 +121,18 @@
       {id: "finance", t: "Keep finance and funding records", min: 4,
         why: "Every dollar claimed needs proof that it was spent and how it relates to the work. Grants and subsidies for the same work reduce what can be claimed, so they must be logged too.",
         steps: [
-          ["Open Finance and funding", "Mark payroll registers, T4s, receipts, contracts, invoices and ledger reports as on file. Missing items become gap alerts.", "funding", "Open Finance and funding"],
+          ["Open Costs and grants", "Mark payroll registers, T4s, receipts, contracts, invoices and ledger reports as on file. Missing items become gap alerts.", "funding", "Open Costs and grants"],
           ["Log every grant, subsidy and contribution", "For example IRAP, YESP or Manitoba IGP, with the amount and period. The credit illustration and the binder pick them up."],
           ["Sign contracts before the work starts", "A contractor’s invoice without a signed contract is a common gap."]
         ],
         tips: ["Ask contractors for invoices that name the work and the dates.", "Keep receipts for materials used up or destroyed in tests, and note which test."],
         avoid: ["Forgetting a wage subsidy. It reduces the claim, and leaving it out is an error CRA will find."],
-        check: ["You received a $14,000 wage subsidy for an R&D employee. Where does it go?", "Log it in Finance and funding. Grants and subsidies for the same work come off the costs claimed."]},
+        check: ["You received a $14,000 wage subsidy for an R&D employee. Where does it go?", "Log it in Costs and grants. Grants and subsidies for the same work come off the costs claimed."]},
 
       {id: "checks", t: "Use gap alerts, claim strength and deadlines", min: 4,
         why: "These pages tell you what a reviewer would question before anyone else does.",
         steps: [
-          ["Check Gap alerts weekly", "They flag payroll mismatches, missing contracts, projects with no recent record and projects with no results written up. Set how many days without a record should raise an alert.", "gaps", "Open Gap alerts"],
+          ["Check What’s missing weekly", "They flag payroll mismatches, missing contracts, projects with no recent record and projects with no results written up. Set how many days without a record should raise an alert.", "gaps", "Open What’s missing"],
           ["Open Claim strength monthly", "It lists the proof CRA expects for each cost and scores how complete your records are. It is not a prediction of CRA’s decision.", "strength", "Open Claim strength"],
           ["Keep an eye on Deadlines", "It lists the year-end steps, the records lock (30 days after year end, for collecting what is missing), the T2 return and the final claim deadline.", "deadlines", "Open Deadlines"]
         ],
@@ -155,7 +155,7 @@
       {id: "export", t: "Export the binder and work with your advisor", min: 3,
         why: "The binder puts everything in the order a reviewer reads it: cover and index, projects, people and time, evidence, financial records and other funding. Open gaps are listed on the cover, not hidden.",
         steps: [
-          ["Open Export", "Each section shows its status. Close the open gaps first if you can.", "export", "Open Export"],
+          ["Open Your binder", "Each section shows its status. Close the open gaps first if you can.", "export", "Open Your binder"],
           ["Build the binder", "Build it at each quarter end and at year end, and share it with your accountant or SR&ED advisor."],
           ["Let your advisor prepare the claim", "They use the binder and the T661 lines to prepare the claim. The credit illustration on What you can claim is arithmetic only; the real figures come from them.", "claimable", "Open What you can claim"]
         ],
@@ -166,14 +166,14 @@
       {id: "routine", t: "Your routine", min: 3,
         why: "A few minutes a week keeps the binder ready all year. Use this as your checklist.",
         routine: [
-          ["Every week", "Log last week’s hours and submit the week. File the week’s records. Glance at Gap alerts.", "time"],
+          ["Every week", "Log last week’s hours and submit the week. File the week’s records. Glance at What’s missing.", "time"],
           ["Every month", "Upload receipts, invoices and contracts. Log new grants. Open Claim strength and fill the weakest box.", "funding"],
           ["Every quarter", "Update the T661 lines, especially results. Export the binder and check in with your advisor.", "export"],
           ["At year end", "Close finished projects, finish the write-ups, collect what is missing before the records lock, export the binder and hand it to your advisor.", "deadlines"],
           ["Within 18 months", "Your advisor files the claim, ideally with the T2 return 6 months after year end.", "deadlines"],
           ["If CRA writes", "Open CRA review prep, gather the evidence for each question and reply by the date in the letter.", "review"]
         ],
-        tips: ["Put the Monday timesheet in everyone’s calendar.", "Name one person as the binder owner who checks Gap alerts each week."],
+        tips: ["Put the Monday timesheet in everyone’s calendar.", "Name one person as the binder owner who checks What’s missing each week."],
         avoid: ["Letting a month pass with no records on an active project."],
         check: ["You have five minutes on a Monday. What is the most valuable thing to do?", "Submit last week’s timesheets and file any records from the week."]}
     ];

@@ -194,7 +194,7 @@
           a("380", "Total current spending", 380, {sum: true}) + a("390", "Capital equipment", 390, {hint: "From the equipment register"}) + a("400", "Total SR&amp;ED spending", 400, {sum: true}) + "</div></section>";
       var part4 = '<section class="card stack-sm" id="cp-4" tabindex="-1"><h2><span class="soft">Part 4.</span> Towards the credit</h2><p class="hint">The main adjustments between what you spent and what earns the credit. Your advisor completes the rest, including limits on owners’ salaries and unpaid amounts.</p>' +
         '<div class="cp-lines nums">' + a("400", "Total SR&amp;ED spending", 400) + a("502", "Add the proxy amount, 55% of wages", 502, {hint: "Zero under the traditional method"}) + a("504", "Add shared-use equipment", 504, {hint: "A quarter of the cost, from the equipment register"}) +
-          a("513", "Less grants and subsidies logged", 513, {hint: '<a href="#funding">Finance and funding</a>. Provincial credits also come off.'}) + a("529", "Less 20% of contracts and third-party payments", 529) + a("345", "Less related-company contracts", 345) +
+          a("513", "Less grants and subsidies logged", 513, {hint: '<a href="#funding">Costs and grants</a>. Provincial credits also come off.'}) + a("529", "Less 20% of contracts and third-party payments", 529) + a("345", "Less related-company contracts", 345) +
           a("", "Estimated qualified spending", "q", {sum: true, hint: "Before provincial credits and your advisor’s adjustments. Compare with line 570."}) + '</div><div class="row"><button class="btn alt" type="button" data-kk="est">Use these numbers in the credit illustration</button></div></section>';
       var part9 = '<section class="card stack-sm" id="cp-9" tabindex="-1"><h2><span class="soft">Parts 1 and 9.</span> Contacts and claim preparer</h2><p class="hint">CRA can charge a $1,000 penalty when the claim preparer details are missing or wrong.</p><div class="cp-lines">' +
           show("", "Business number", esc(co.business_number || "Missing"), {miss: !has(co.business_number), hint: '<a href="#company">Company profile</a>'}) +
@@ -207,7 +207,7 @@
         ["Part 2 is complete for every project", ps.every(function (p) { return projChecks(p).every(function (x) { return x[2]; }); }), "", missing()],
         ["Overhead method chosen, proxy or traditional", has(g.method), "", "Lines 160 and 162"],
         ["Costs entered for every project", ps.every(function (p) { return N(row(p.id).wages) > 0; }), "", "Part 6A"],
-        ["Payroll, receipts and contracts on file", !fin, "funding", fin ? h.plural(fin, "record", "records") + " missing" : "Finance and funding"],
+        ["Payroll, receipts and contracts on file", !fin, "funding", fin ? h.plural(fin, "record", "records") + " missing" : "Costs and grants"],
         ["Claim preparer section answered", has(g.prep), "", "Part 9"],
         ["Schedule 31 prepared with the T661", g.s31 === "1", "s31", "Your advisor claims the federal credit on it"],
         ["Provincial form prepared", g.prov === "1", "prov", h.provForm()]
@@ -218,7 +218,7 @@
           (manual ? (h.canWrite ? '<button class="btn alt small" type="button" data-kk="flag" data-v="' + x[2] + '" data-fk="cpf-' + x[2] + '">' + (x[1] ? "Undo" : "Mark done") + "</button>" : "") : x[2] ? '<a class="btn alt small" href="#' + x[2] + '">Open</a>' : "") + "</li>"; }).join("") +
         '</ul><p class="hint">Claim due ' + h.longDate(h.claimDue()) + ". CRA recommends filing at least 90 days before that, by " + h.longDate(h.addDays(h.claimDue(), -90)) + ".</p></section>";
       return '<section class="stack" aria-labelledby="h-main">' +
-        h.pageHead("Claim package", '<span class="soft">' + s.all + "% ready.</span> Your claim, in the order CRA asks for it.", "Your write-ups, evidence, people and costs in one place, laid out like Form T661. Fill the gaps, then hand it to your advisor.",
+        h.pageHead("Claim package", '<span class="soft">' + s.all + "% ready.</span> Your claim package, all in one place.", "Your write-ups, evidence, people and costs in one place, laid out like Form T661. Fill the gaps, then hand it to your advisor.",
           '<button class="btn alt" type="button" data-kk="csv">' + icon("download-simple") + 'Download CSV</button><button class="btn alt" type="button" data-kk="copy">' + icon("copy") + 'Copy text</button><button class="btn" type="button" data-kk="print">Print or save PDF</button>') +
         '<div class="card cp-meter">' + meterCell("cp-2", "Project information", s.desc, "desc") + meterCell("cp-ev", "Evidence", s.ev, "ev") + meterCell("cp-6", "Costs", s.costs, "costs") + meterCell("cp-9", "Contacts and preparer", s.file, "file") + "</div>" +
         sheetNote() + part2 + evid + part6 + part3 + part4 + part9 + check + "</section>";

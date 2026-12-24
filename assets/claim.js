@@ -77,7 +77,7 @@
           (y <= h.today && n2 >= 0 && h.canWrite ? '<label class="check tight"><input type="checkbox" data-c="filed" data-ye="' + y + '"' + (filed ? " checked" : "") + ' data-fk="c-filed-' + y + '"><span>Filed</span></label>' : "") + "</td></tr>");
       }
       return '<section class="stack" aria-labelledby="h-main">' +
-        '<div class="stack-sm"><p class="eyebrow">Deadlines</p><h1 id="h-main"><span class="soft">Your year ends ' + h.longDate(ye) + ".</span> The claim is due " + h.longDate(d.sred) + ".</h1>" +
+        '<div class="stack-sm"><h1 id="h-main"><span class="soft">Your year ends ' + h.longDate(ye) + ".</span> The claim is due " + h.longDate(d.sred) + ".</h1>" +
         '<p class="lead">Every date here comes from your year end, using CRA’s rules. Change the year end and all of them move, including the plan for what to hand in and when.</p></div>' +
         '<div class="card stack-sm"><h2>Your company’s year end</h2><div class="fields">' +
           '<div class="field"><label for="c-ye">Last day of the tax year</label><input id="c-ye" type="date" value="' + ye + '" data-c="ye"' + (mgr ? "" : " disabled") + ' data-fk="c-ye">' +
@@ -214,7 +214,7 @@
           '<ul class="cks">' + items + "</ul></div></details>";
       }).join("");
       return '<section class="stack" aria-labelledby="h-main">' +
-        '<div class="stack-sm"><p class="eyebrow">Claim strength</p><h1 id="h-main"><span class="soft">Claim strength ' + sc.pct + "%.</span> " + (r[1] === "Strong" ? "Ready for your advisor to review." : "Here is what to collect next.") + "</h1>" +
+        '<div class="stack-sm"><h1 id="h-main"><span class="soft">Claim strength ' + sc.pct + "%.</span> " + (r[1] === "Strong" ? "Ready for your advisor to review." : "Here is what to collect next.") + "</h1>" +
         '<p class="lead">For each cost you claim, CRA expects certain proof. This list asks for it, item by item, and scores how complete your records are. The score does not predict what CRA will decide. Items marked automatic update from the rest of the portal.</p></div>' +
         '<div class="dash-row">' +
           '<div class="card ready"><div class="ring" role="img" aria-label="Claim strength ' + sc.pct + ' percent"><svg viewBox="0 0 120 120"><circle class="ring-bg" cx="60" cy="60" r="' + R + '"/><circle class="ring-fg" cx="60" cy="60" r="' + R + '" stroke-dasharray="' + C.toFixed(1) + '" stroke-dashoffset="' + off.toFixed(1) + '" style="--c:' + C.toFixed(1) + '"/></svg>' +

@@ -19,6 +19,7 @@ Supabase's free tier is enough to start.
 5. Then run `supabase/company.sql`. It adds the company profile and enforces each membership’s limits (projects and people).
 6. Then run `supabase/terms.sql` (terms of use acceptance; records stay locked until a company accepts) and `supabase/records.sql` (written records and the email inbox).
 7. Then run `supabase/claim_package.sql` (claim package, equipment register and pre-claim drafts).
+   Also run `supabase/project_photos.sql` so companies can add a photo to each project.
 
 ## 3. Turn on email sign-in
 1. **Authentication** > **Sign In / Providers** > **Email**: make sure it is enabled.

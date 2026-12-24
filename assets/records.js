@@ -164,7 +164,7 @@
         return hrs ? '<li><span class="who">' + esc(p.name) + '</span><span class="small muted">' + esc(p.role) + " &middot; " + h.fmt(hrs) + " h this week</span></li>" : "";
       }).join("");
       return '<section class="stack" aria-labelledby="h-main">' +
-        h.pageHead("CRA review prep", '<span class="soft">Ready if CRA asks.</span> The questions, and the evidence behind each answer.',
+        h.pageHead("CRA review prep", '<span class="soft">If CRA asks.</span> We’ll help you be ready.',
           "Every claim goes through CRA’s risk assessment, and some are selected for review. These are the issues CRA says its reviewers raise. Draft your answers here and keep the evidence for each one in the right box.",
           '<a class="btn alt" href="#export">' + icon("books") + "Review binder</a>") +
         '<div class="notice"><b>We help you prepare. You answer CRA.</b> This page organizes evidence and practice answers. It does not predict or guarantee the outcome of a review. Your company stays responsible for its claim, even if an accountant or advisor represents you. <a href="#terms">Terms of use</a></div>' +

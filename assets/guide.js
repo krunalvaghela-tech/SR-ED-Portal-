@@ -132,7 +132,7 @@
       ["The project failed, so we can’t claim it.", "Failed projects often qualify. Finding out what does not work is new knowledge, if you recorded how you found out."],
       ["The whole development project qualifies.", "Only the SR&ED portion does. Commercial production, routine work and standard practice come out."],
       ["We’ll rebuild the documentation at year end.", "Records written at the time are far stronger. A claim pieced together later is easier for CRA to challenge."],
-      ["We received a grant, so we can’t claim SR&ED.", "You can do both. The grant reduces the costs you claim, so log it in Finance and funding."],
+      ["We received a grant, so we can’t claim SR&ED.", "You can do both. The grant reduces the costs you claim, so log it in Costs and grants."],
       ["If RRC is involved, the project automatically qualifies.", "RRC can strengthen the technical work and the paperwork, but it does not decide eligibility."],
       ["All testing at an RRC facility is SR&ED.", "Routine validation, certification and performance testing may not qualify. Testing has to connect to resolving an uncertainty."],
       ["Only work done by our own staff can qualify.", "Some payments for SR&ED done on your behalf can count, depending on the contract and the expenditure rules."],
@@ -151,7 +151,7 @@
 
     /* ---------- shared bits ---------- */
     function head(eyebrow, h1, lead) {
-      return '<div class="stack-sm"><p class="eyebrow">' + eyebrow + '</p><h1 id="h-main">' + h1 + "</h1>" + (lead ? '<p class="lead">' + lead + "</p>" : "") + "</div>";
+      return '<div class="stack-sm"><h1 id="h-main">' + h1 + "</h1>" + (lead ? '<p class="lead">' + lead + "</p>" : "") + "</div>";
     }
     var NOTE = '<p class="hint">General information from CRA pages, Bill C-15 (in law since March 26, 2026) and the RRC Polytech SR&amp;ED workshop (Deloitte), checked December 24, 2026. Rates and rules change, and proposals may not become law. Your accountant or SR&amp;ED advisor decides what you claim.</p>';
 
@@ -208,7 +208,7 @@
         return '<li><label class="check"><input type="checkbox" data-g="flag" value="' + f[0] + '"' + (on ? " checked" : "") + ' data-fk="g-flag-' + f[0] + '"><span>' + esc(f[1]) + "</span></label></li>";
       }).join("");
       return '<section class="stack" aria-labelledby="h-main">' +
-        head("Eligibility check", '<span class="soft">Five questions.</span> Does your project fit SR&amp;ED?',
+        head("Eligibility check", '<span class="soft">Does your project qualify?</span> Five questions, in plain words.',
           "CRA asks the same five questions about every project. Answer them for one project at a time. It takes about three minutes, and nothing is sent anywhere.") +
         '<div class="elig">' +
           '<div class="stack">' +
@@ -289,7 +289,7 @@
       }).join("");
       var provOpts = PROVINCES.map(function (p) { return '<option value="' + p[0] + '"' + (s.prov === p[0] ? " selected" : "") + ">" + esc(p[1]) + " (" + esc(p[2]) + ")" + "</option>"; }).join("");
       return '<section class="stack" aria-labelledby="h-main">' +
-        head("What you can claim", '<span class="soft">Six kinds of cost.</span> Here is how each one is counted.',
+        head("What you can claim", '<span class="soft">What you can claim.</span> Six kinds of cost, explained.',
           "SR&amp;ED pays back part of what you spend on eligible work: wages, materials, overhead, contracts, research payments and, again, equipment. Each has its own rule.") +
         '<div class="cats">' + cats + "</div>" +
         (!allows("estimator") ? upsell("Credit illustration", "Try the arithmetic on your own costs, with federal and provincial rates and grants taken off. It is an illustration, not a promise. Included in Growth and Scale.") :
@@ -307,7 +307,7 @@
             num("est-contracts", "Canadian contracts", s.contracts, "We count 80%.") +
             num("est-third", "Payments to colleges or institutes", s.third, "We count 80%.") +
             num("est-capital", "Capital equipment", s.capital, "New, acquired after Dec 15, 2024, and used 90% or more for SR&amp;ED. No land or buildings.") +
-            num("est-grants", "Grants and subsidies for this work", s.grants, "Pre-filled from Finance and funding.") +
+            num("est-grants", "Grants and subsidies for this work", s.grants, "Pre-filled from Costs and grants.") +
             '<div class="field"><label for="est-prov">Province</label><select id="est-prov" data-g="est" data-k="prov" data-fk="est-prov">' + provOpts + "</select></div>" +
             '<div class="field"><label for="est-ccpc">Company type</label><select id="est-ccpc" data-g="est" data-k="ccpc" data-fk="est-ccpc"><option value="yes"' + (s.ccpc === "yes" ? " selected" : "") + '>CCPC (35% on first $6M)</option><option value="no"' + (s.ccpc === "no" ? " selected" : "") + ">Other corporation (15%)</option></select></div>" +
           '</div><div class="row"><button class="btn alt small" type="button" data-g="est-reset" data-fk="g-est-reset">Reset to sample numbers</button></div></div>' +
@@ -321,7 +321,7 @@
     }
 
     /* ---------- plan access: funding guides are for Growth and Scale ---------- */
-    var SAMPLE_GUIDE = {"slug": "clean_tech", "title": "Clean Technology ITC", "kind": "Refundable federal tax credit", "body": {"summary": "Up to 30% back on new clean technology equipment, claimed on your T2 return. No application to a program officer: your accountant claims it.", "eligibility": ["The company is a taxable Canadian corporation.", "The equipment is new: not used, or acquired for use, by anyone before you.", "It was acquired and became available for use between March 28, 2023 and December 31, 2034.", "It is used in Canada.", "It is a listed clean technology, such as Class 56 off-road electric or hydrogen vehicles (forklifts, lifts, utility vehicles, drones, autonomous robots), solar or wind generation, energy storage or low-carbon heat equipment.", "If the equipment is installed on a work site after November 28, 2023, you can meet the labour requirements (prevailing wages and 10% apprentice hours). If not, the rate drops by 10 points. Off-road zero-emission vehicles and low-carbon heat equipment are exempt."], "documents": ["Invoices and proof of payment for each item", "Delivery, commissioning or in-service records showing the date it became available for use", "Spec sheets showing what the equipment is, so your accountant can confirm its class", "A dealer or supplier statement that it was new", "Where it is used in Canada", "For installed projects: payroll records for covered workers and apprentice hours", "Any grant or other assistance received for the same equipment"], "steps": ["List every qualifying purchase since March 28, 2023, with the date it went into use and its cost. Upload the invoices to Evidence.", "Ask your accountant to confirm each item's capital cost allowance class (for example Class 56, 43.1 or 43.2).", "Subtract any grants or assistance for the same equipment. Log them in Finance and funding.", "If the labour requirements apply, collect wage and apprentice records and decide whether to attest to them. The attestation is made every year.", "Your accountant files Schedule 75 (T2SCH75) with the T2 return and carries the credit to line 155 of Schedule 31.", "For earlier years, CRA accepts late claims until the later of December 31, 2026 or one year after the return's due date. After that, the credit for those years is gone.", "Keep every record for at least six years. CRA may audit and ask for invoices and labour records."], "timing": "The credit is refunded when CRA assesses the T2. The rate is 30% to the end of 2033 and 15% in 2034.", "sred": "Equipment used for SR&ED may also qualify for SR&ED as capital. Your accountant decides which credit gives more; the same cost cannot be counted twice.", "contact": "CRA Clean Economy ITC pages and specialist line", "link": "https://www.canada.ca/en/revenue-agency/services/tax/businesses/topics/corporations/business-tax-credits/clean-economy-itc/clean-technology-itc.html"}};
+    var SAMPLE_GUIDE = {"slug": "clean_tech", "title": "Clean Technology ITC", "kind": "Refundable federal tax credit", "body": {"summary": "Up to 30% back on new clean technology equipment, claimed on your T2 return. No application to a program officer: your accountant claims it.", "eligibility": ["The company is a taxable Canadian corporation.", "The equipment is new: not used, or acquired for use, by anyone before you.", "It was acquired and became available for use between March 28, 2023 and December 31, 2034.", "It is used in Canada.", "It is a listed clean technology, such as Class 56 off-road electric or hydrogen vehicles (forklifts, lifts, utility vehicles, drones, autonomous robots), solar or wind generation, energy storage or low-carbon heat equipment.", "If the equipment is installed on a work site after November 28, 2023, you can meet the labour requirements (prevailing wages and 10% apprentice hours). If not, the rate drops by 10 points. Off-road zero-emission vehicles and low-carbon heat equipment are exempt."], "documents": ["Invoices and proof of payment for each item", "Delivery, commissioning or in-service records showing the date it became available for use", "Spec sheets showing what the equipment is, so your accountant can confirm its class", "A dealer or supplier statement that it was new", "Where it is used in Canada", "For installed projects: payroll records for covered workers and apprentice hours", "Any grant or other assistance received for the same equipment"], "steps": ["List every qualifying purchase since March 28, 2023, with the date it went into use and its cost. Upload the invoices to Evidence.", "Ask your accountant to confirm each item's capital cost allowance class (for example Class 56, 43.1 or 43.2).", "Subtract any grants or assistance for the same equipment. Log them in Costs and grants.", "If the labour requirements apply, collect wage and apprentice records and decide whether to attest to them. The attestation is made every year.", "Your accountant files Schedule 75 (T2SCH75) with the T2 return and carries the credit to line 155 of Schedule 31.", "For earlier years, CRA accepts late claims until the later of December 31, 2026 or one year after the return's due date. After that, the credit for those years is gone.", "Keep every record for at least six years. CRA may audit and ask for invoices and labour records."], "timing": "The credit is refunded when CRA assesses the T2. The rate is 30% to the end of 2033 and 15% in 2034.", "sred": "Equipment used for SR&ED may also qualify for SR&ED as capital. Your accountant decides which credit gives more; the same cost cannot be counted twice.", "contact": "CRA Clean Economy ITC pages and specialist line", "link": "https://www.canada.ca/en/revenue-agency/services/tax/businesses/topics/corporations/business-tax-credits/clean-economy-itc/clean-technology-itc.html"}};
     var GUIDE_TITLES = ["Clean Technology ITC", "Regional Tariff Response Initiative (RTRI)", "NRC IRAP", "Mitacs Accelerate"];
     var guides = null, guidesLoading = false;
     /* ---------- what each membership includes (one place, used by every page) ---------- */
@@ -412,8 +412,8 @@
           '<ul class="plain">' + p.pts.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ul></article>";
       }).join("");
       return '<section class="stack" aria-labelledby="h-main">' +
-        head("Other funding", '<span class="soft">SR&amp;ED is one source.</span> These can sit beside it.',
-          "Grants, other tax credits and loans can fund the same growth. Most reduce what you claim under SR&amp;ED, so every dollar you get goes in Finance and funding.") +
+        head("Other funding", '<span class="soft">Other funding.</span> SR&amp;ED isn’t your only option.',
+          "Grants, other tax credits and loans can fund the same growth. Most reduce what you claim under SR&amp;ED, so every dollar you get goes in Costs and grants.") +
         '<ul class="types">' + types + "</ul>" +
         (left >= 0 && left <= 120 ? '<div class="flash">Clean Technology ITC: the key retroactive filing date is ' + h.longDate(CLEAN_TECH_DUE) + ", " + left + " days from today. If you bought electric or hydrogen equipment since March 28, 2023, ask your advisor this week.</div>" : "") +
         '<div class="progs">' + cards + "</div>" +
@@ -422,7 +422,7 @@
           "<li>One project can get grant support and include SR&amp;ED work.</li>" +
           "<li>Government assistance, such as an IRAP or Mitacs contribution, comes off the costs you claim for SR&amp;ED.</li>" +
           "<li>Provincial R&amp;D credits also count as assistance against the federal claim.</li>" +
-          '<li>Log every grant, subsidy and contribution in <a href="#funding">Finance and funding</a>. The credit illustration picks it up.</li></ul></div>' +
+          '<li>Log every grant, subsidy and contribution in <a href="#funding">Costs and grants</a>. The credit illustration picks it up.</li></ul></div>' +
         NOTE + "</section>";
     }
 
@@ -561,7 +561,7 @@
       }
       var manage = live && mgr && portalLink() && (paid || st.status === "canceled") ? '<button class="btn alt small" type="button" data-g="manage" data-fk="g-manage">Manage billing and invoices</button>' : "";
       return '<section class="stack" aria-labelledby="h-main">' +
-        head("Membership", '<span class="soft">Simple plans.</span> Less than a day of consulting, for a whole year.',
+        head("Membership", '<span class="soft">Membership.</span> Clear plans, honest pricing.',
           "Every plan includes the full binder, locked evidence and the eligibility tools. Prices are in Canadian dollars, plus tax. Pay yearly and get two months free.") +
         paidFlash() +
         (live ? "" : '<div class="card row between demo-prev"><div><p class="eyebrow">Demo only</p><p class="small muted">See the portal the way each plan sees it. Try Starter, then open Other funding.</p>' +
