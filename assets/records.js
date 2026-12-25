@@ -82,7 +82,7 @@
             return '<button class="chip-btn" type="button" data-act="drawer" data-target="dr-evidence" data-type="' + esc(t) + '" data-needs-write>' + icon("plus") + esc(t) + "</button>"; }).join("") + "</p>" : "") +
           '<p class="box-tip">' + esc(d.b.tip) + "</p></article>";
       }).join("");
-      return '<div class="stack-sm"><div class="row between"><p class="hint">' + strong + " of 5 boxes are strong for this project. Filling every box is what lets you answer a reviewer’s questions with dated evidence.</p>" +
+      return '<div class="stack-sm"><div class="row between bx-top"><p class="hint">' + strong + " of 5 boxes are strong for this project. Filling every box is what lets you answer a reviewer’s questions with dated evidence.</p>" +
         '<a class="link-sm" href="#review">Practise the review questions</a></div><div class="boxes">' + cards + "</div></div>";
     }
 

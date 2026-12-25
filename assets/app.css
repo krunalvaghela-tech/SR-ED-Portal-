@@ -2001,8 +2001,7 @@ svg.ico>*{stroke:currentColor;stroke-width:4px;stroke-linejoin:round;stroke-line
    (panels, dialogs, menus); everything that sits on the page is flat.
    ========================================================= */
 .card,.kpi,.mini,.pcard,.pstat,.tile,.plan,.cat,.myth,.dz-file,.next-i,.org-card,
-.btn,.btn:hover,.btn.alt,.btn.alt:hover,.icon-btn,.tool-btn,.tool-icon,#bellBtn,.user-chip,.side-toggle,
-.app[data-side="closed"] .side-toggle,.open-side,.search-pill,.seg-b,.ob-plan,.ob-plan.on{box-shadow:none!important}
+.user-chip,.side-toggle,.app[data-side="closed"] .side-toggle,.ob-plan,.ob-plan.on{box-shadow:none!important}
 .plan:hover,.mini:hover,.pcard:hover,.cat:hover,.tile:hover,.kpi:hover{box-shadow:none}
 .btn:hover{transform:translateY(-1px)}
 .ob-plan.on{outline:3px solid var(--tint-2);outline-offset:0}

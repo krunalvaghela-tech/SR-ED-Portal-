@@ -664,7 +664,7 @@
         '<button class="btn" type="button" data-act="drawer" data-target="dr-project" data-needs-write>New project</button>',
         [activeN + " active", plural(state.evidence.length, "record", "records"), Lp && isFinite(Lp.projects) ? Lp.label + " plan: up to " + Lp.projects + " active projects" : ""]) +
       flashHtml() +
-      (state.projects.length ? '<div class="plines"><div class="pl-h" aria-hidden="true"><span>Project</span><span>Records</span><span>Last record</span><span>Hours this week</span><span>Status</span></div><ul>' + lines + "</ul></div>"
+      (state.projects.length ? '<section class="area stack-sm"><h2>All projects</h2><div class="plines"><div class="pl-h" aria-hidden="true"><span>Project</span><span>Records</span><span>Last record</span><span>Hours this week</span><span>Status</span></div><ul>' + lines + "</ul></div></section>"
         : '<div class="card empty stack-sm"><h2>No projects yet.</h2><p class="hint">Add the first project you are working on. The binder starts filling in from there.</p><div class="row"><button class="btn" type="button" data-act="drawer" data-target="dr-project">Add a project</button></div></div>') +
       drawerHtml("dr-project", "New project", form) +
       "</section>";
@@ -697,7 +697,7 @@
       if (!s.hrs) next.push(["No hours logged to this project this week", "time"]);
       if (RECORDS) RECORDS.nextFor(pr).forEach(function (x) { next.push(x); });
       body = '<div class="split"><div class="split-m">' +
-          '<section class="sec">' + fieldHtml(pr, FIELDS[0]) + "</section>" +
+          '<section class="sec goal"><h2>Goal</h2>' + fieldHtml(pr, FIELDS[0]) + "</section>" +
           '<section class="sec"><h2>What to do next</h2>' + (next.length ? '<ul class="next">' + next.map(function (n) {
             return '<li><button type="button" class="next-i" data-act="ptab" data-tab="' + n[1] + '"><span>' + esc(n[0]) + "</span></button></li>"; }).join("") + "</ul>"
             : "<p>This project is up to date.</p>") + "</section>" +
@@ -707,15 +707,15 @@
     } else if (tab === "boxes") {
       body = RECORDS ? RECORDS.boxesTab(pr) : "";
     } else if (tab === "t661") {
-      body = '<div class="split"><div class="split-m"><section class="sec"><p>CRA asks three questions about every project, on Form T661. Answer them in plain words, with dates and numbers. Your work saves as you type.</p>' +
+      body = '<div class="split"><div class="split-m"><section class="sec"><h2>Your answers for CRA</h2><p>CRA asks three questions about every project, on Form T661. Answer them in plain words, with dates and numbers. Your work saves as you type.</p>' +
         FIELDS.filter(function (f) { return f.limit; }).map(function (f) { return fieldHtml(pr, f); }).join("") + "</section></div>" + projRail() + "</div>";
     } else if (tab === "evidence") {
       var list = s.recs.slice().sort(function (x, y) { return x.date < y.date ? 1 : -1; });
-      body = '<div class="row between"><p class="hint">' + plural(list.length, "record", "records") + " for this project, newest first.</p>" +
+      body = '<section class="area stack-sm"><div class="row between"><h2>Records for this project</h2>' +
         '<button class="btn alt small" type="button" data-act="drawer" data-target="dr-evidence" data-needs-write>' + icon("plus") + "Add a record</button></div>" +
         (list.length ? tableTools("t-pev", "Search records", plural(list.length, "record", "records")) +
           '<div class="table-wrap"><table class="dt" id="t-pev"><thead><tr><th data-sort="date">Date</th><th data-sort="text">Record</th><th data-sort="text">Type</th><th data-sort="text" class="c-proj">Project</th><th data-sort="text">Person</th><th data-sort="text" class="c-src">Source</th></tr></thead><tbody>' + evidenceRows(list) + "</tbody></table></div>"
-          : '<div class="card empty"><p class="hint">No records yet. File the first one to start the trail.</p></div>') +
+          : '<p class="hint">No records yet. File the first one to start the trail.</p>') + "</section>" +
         drawerHtml("dr-evidence", "Add a record", evidenceForm(pr.id));
     } else {
       var rows = state.people.map(function (p) {
@@ -840,13 +840,13 @@
         '<button class="btn" type="button" data-act="drawer" data-target="dr-evidence" data-needs-write>Add a record</button>',
         [plural(state.evidence.length, "record", "records"), state.evidence.filter(function (e) { return e.date.slice(0, 7) === TODAY.slice(0, 7); }).length + " added this month"]) +
       flashHtml() +
-      '<div class="fields filters">' +
+      '<section class="area stack-sm"><h2>All records</h2><div class="fields filters">' +
         '<div class="field"><label for="flt-project">Project</label><select id="flt-project" data-filter="project" data-fk="flt-project">' + projOpts + "</select></div>" +
         '<div class="field"><label for="flt-type">Record type</label><select id="flt-type" data-filter="type" data-fk="flt-type">' + typeOpts + "</select></div>" +
       "</div>" +
-      tableTools("t-evidence", "Search records, people or projects", plural(rows.length, "record", "records")) +
+      tableTools("t-evidence", "Search records", plural(rows.length, "record", "records")) +
       '<div class="table-wrap"><table class="dt" id="t-evidence"><thead><tr><th data-sort="date">Date</th><th data-sort="text">Record</th><th data-sort="text">Type</th><th data-sort="text" class="c-proj">Project</th><th data-sort="text">Person</th><th data-sort="text" class="c-src">Source</th></tr></thead><tbody>' +
-      (evidenceRows(rows) || '<tr><td colspan="6" class="muted">No records match these filters.</td></tr>') + "</tbody></table></div>" +
+      (evidenceRows(rows) || '<tr><td colspan="6" class="muted">No records match these filters.</td></tr>') + "</tbody></table></div></section>" +
       drawerHtml("dr-evidence", "Add a record", evidenceForm()) +
       "</section>";
   }
@@ -888,8 +888,8 @@
       pageHead("", "Timesheets", "Each Monday, everyone splits last week’s hours by project. It takes about two minutes. We check the totals against payroll.", "", ["Week of " + longDate(WEEK_OF), '<span id="wk-total">' + fmt(rdHours()) + "</span> R&amp;D hours", c.pct + "% of the last 8 weeks done"]) +
       flashHtml() +
       (state.weekSubmitted ? '<p class="flash">Week of ' + longDate(WEEK_OF) + " submitted. Edits now show as changes on the record.</p>" : "") +
-      '<div class="table-wrap time"><table><thead><tr><th>Person</th>' + head + '<th class="r">Non-R&amp;D</th><th class="r">Total h</th><th class="r">Payroll h</th><th>Check</th></tr></thead><tbody>' + rows + "</tbody></table></div>" +
-      '<div class="row"><button class="btn" type="button" data-act="submit-week" data-fk="submit-week">' + (state.weekSubmitted ? "Submit changes" : "Submit week") + "</button></div>" +
+      '<section class="area stack-sm"><h2>Hours this week</h2><div class="table-wrap time"><table><thead><tr><th>Person</th>' + head + '<th class="r">Non-R&amp;D</th><th class="r">Total h</th><th class="r">Payroll h</th><th>Check</th></tr></thead><tbody>' + rows + "</tbody></table></div>" +
+      '<div class="row"><button class="btn" type="button" data-act="submit-week" data-fk="submit-week">' + (state.weekSubmitted ? "Submit changes" : "Submit week") + "</button></div></section>" +
       '<div class="card stack-sm"><div class="row between"><h2>The last 8 weeks</h2><span class="pill ' + (c.pct >= 80 ? "good" : "warn") + '">' + c.pct + "% done, target 80%</span></div>" +
       '<div class="legend"><span><span class="sq"></span>Completed</span><span><span class="sq miss"></span>Missed</span></div>' +
       '<div style="overflow-x:auto"><div class="strip">' + strip + "</div></div></div>" +
@@ -932,8 +932,8 @@
     return '<section class="stack" aria-labelledby="h-main">' +
       pageHead("", "To do", "We compare your records with what CRA asks for. Start at the top.", "", [g.length ? plural(g.length, "thing", "things") + " to do" : "Nothing to do", g.filter(function (x) { return x.sev === "high"; }).length + " urgent"]) +
       flashHtml() +
-      '<div id="gap-list">' + (g.length ? '<ul class="gaps">' + list + "</ul>" : '<p class="flash">Nothing to do. Your binder is ready. <a href="#export">Open the binder</a></p>') + "</div>" +
-      '<div class="card stack-sm"><label for="threshold">Remind us when an active project has no new record for <span id="thr-out" class="num">' + state.threshold + "</span> days</label>" +
+      '<section class="area stack-sm"><h2>Most urgent first</h2><div id="gap-list">' + (g.length ? '<ul class="gaps">' + list + "</ul>" : '<p class="flash">Nothing to do. Your binder is ready. <a href="#export">Open the binder</a></p>') + "</div></section>" +
+      '<div class="card stack-sm"><h2>Reminders</h2><label for="threshold">Remind us when an active project has no new record for <span id="thr-out" class="num">' + state.threshold + "</span> days</label>" +
       '<input id="threshold" type="range" min="15" max="90" step="5" value="' + state.threshold + '" data-fk="threshold"><p class="hint">A shorter time gives you earlier reminders.</p></div>' +
       "</section>";
   }
@@ -982,7 +982,7 @@
     return '<section class="stack" aria-labelledby="h-main">' +
       pageHead("", "Binder", "Everything on file for the year, in the order a CRA reviewer reads it. Anything missing is listed on the cover.", "", ["Tax year " + YEAR, g.length ? plural(g.length, "thing", "things") + " still missing" : "Ready to hand over"]) +
       flashHtml() +
-      '<section class="bd" aria-label="' + YEAR + ' SR&amp;ED binder">' +
+      '<section class="bd area" aria-label="' + YEAR + ' SR&amp;ED binder">' +
         '<div class="bd-cover"><div class="bd-spine"><b>' + YEAR + ' SR&amp;ED binder</b><span>' + esc(company().legal_name || ORG_NAME) + "</span></div>" +
           '<span class="bd-ring" style="top:22%"></span><span class="bd-ring" style="top:50%"></span><span class="bd-ring" style="top:78%"></span></div>' +
         '<div class="bd-pages"><div class="bd-ph"><h2>Index</h2><span class="small muted">' + (company().business_number ? "BN " + esc(company().business_number) + " &middot; " : "") + longDate(yearStart()) + " to " + longDate(yearEnd()) + "</span></div>" +
@@ -990,7 +990,7 @@
       (GUIDE && !GUIDE.allows("export") ? GUIDE.upsell("Build and hand over the binder", "Your records are all here and stay safe. Building the indexed binder for your advisor or CRA is part of Growth and Scale.") :
       '<div class="row"><button class="btn" type="button" data-act="generate" data-fk="generate">Build the binder</button><button class="btn alt" type="button" data-act="copy" data-fk="copy">Copy index text</button>' + copyMsg + "</div>") +
       gen +
-      '<pre class="index" aria-label="Binder index text">' + esc(indexText()) + "</pre>" +
+      '<section class="area stack-sm"><h2>Index as text</h2><pre class="index" aria-label="Binder index text">' + esc(indexText()) + "</pre></section>" +
       '<p class="hint">The portal organizes your records. Your accountant or SR&amp;ED advisor decides what to claim.</p>' +
       "</section>";
   }
@@ -1233,13 +1233,36 @@
   // On a computer the white panel scrolls inside the frame; on a phone the page itself scrolls.
   var mainCol = document.querySelector(".main-col");
   function pageTop(smooth) { var o = {top: 0, behavior: smooth ? "smooth" : "auto"}; mainCol.scrollTo(o); window.scrollTo(o); }
+  // Tabs and switches: remember where the raised pill was, then slide it to the new choice.
+  function tabSpots() {
+    var out = {};
+    [].forEach.call(app.querySelectorAll(".xtabs, .ptabs, .seg, .cp-pick"), function (g) {
+      var on = g.querySelector('.on, [aria-current="page"]');
+      if (on) out[g.className + "|" + (g.getAttribute("aria-label") || "") + "|" + g.children.length] = {x: on.offsetLeft, y: on.offsetTop, w: on.offsetWidth, el: on};
+    });
+    return out;
+  }
+  function slideTabs(before) {
+    if (reduced || !Element.prototype.animate) return;
+    var now = tabSpots();
+    Object.keys(now).forEach(function (k) {
+      var a = before[k], b = now[k];
+      if (!a || !a.w || !b.w || (a.x === b.x && a.y === b.y)) return;
+      try {
+        b.el.animate([{transform: "translate(" + (a.x - b.x) + "px," + (a.y - b.y) + "px)", width: a.w + "px"}, {transform: "none", width: b.w + "px"}],
+          {duration: 260, easing: "cubic-bezier(.3,.8,.3,1)", pseudoElement: "::before"});
+      } catch (e) { /* older browsers: the pill simply appears */ }
+    });
+  }
   function render(moveFocus) {
     var fk = document.activeElement && document.activeElement.getAttribute && document.activeElement.getAttribute("data-fk");
     renderNav();
     document.body.classList.remove("drawer-open");
     [].forEach.call(document.querySelectorAll("body > .drawer"), function (d) { d.remove(); });
+    var before = tabSpots();
     app.innerHTML = (TERMS ? TERMS.bar() : "") + VIEWS[route]();
     pageTabs();
+    slideTabs(before);
     enhanceTables();
     applyPermissions();
     motion(!!moveFocus || firstAnim);

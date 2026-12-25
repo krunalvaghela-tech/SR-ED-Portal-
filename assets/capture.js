@@ -216,7 +216,7 @@
       return '<section class="stack ib" aria-labelledby="h-main">' +
         h.pageHead("Email inbox", "Email inbox",
           "CC one address on project emails and they arrive here, dated and ready to file.", "") +
-        h.flashHtml() + addrCard + (addr ? '<div class="ib-head"><h2>Inbox</h2>' + tabs + "</div>" + listHtml : "") + lists + "</section>";
+        h.flashHtml() + addrCard + (addr ? '<section class="area stack-sm"><div class="ib-head"><h2>Inbox</h2>' + tabs + "</div>" + listHtml + "</section>" : "") + lists + "</section>";
     }
     function findItem(id) { return items().find(function (m) { return String(m.id) === String(id); }); }
     function fileItem(id) {

@@ -215,7 +215,7 @@
             '<div class="card stack-sm"><h2>First, the basics</h2><p class="q-t">Was the work done in Canada?</p>' + seg("canada", e.canada, YN) +
             '<p class="q-t" style="margin-top:12px">Is the company a Canadian-controlled private corporation (CCPC)?</p>' + seg("ccpc", e.ccpc, [["yes", "Yes"], ["unsure", "Not sure"], ["no", "No"]]) +
             '<p class="hint">' + (e.ccpc === "no" ? "Other corporations get a 15% federal credit, usually not refundable." : "CCPCs can get a 35% refundable federal credit on up to $6 million a year.") + "</p></div>" +
-            '<ol class="qs">' + qs + "</ol>" +
+            '<section class="area stack-sm"><h2>Five questions about the project</h2><ol class="qs">' + qs + "</ol></section>" +
             '<div class="card stack-sm"><h2>Does any of this describe part of the work?</h2><p class="hint">These are never SR&amp;ED. Tick any that apply, so you know what to leave out.</p><ul class="checks">' + flags + "</ul></div>" +
             '<div class="row"><button class="btn alt" type="button" data-g="elig-reset" data-fk="g-reset">Start again</button></div>' +
           "</div>" +
@@ -293,7 +293,7 @@
           "SR&amp;ED pays back part of what you spend on eligible work. There are six kinds of cost, and each has its own rule.") +
         '<div class="cats">' + cats + "</div>" +
         (!allows("estimator") ? upsell("Credit illustration", "Try the arithmetic on your own costs, with federal and provincial rates and grants taken off. It is an illustration, not a promise. Included in Growth and Scale.") :
-        '<div class="stack-sm"><h2>Credit illustration</h2><p class="lead">Put in this tax year’s SR&amp;ED spending to see how the published rates apply. The numbers update as you type and stay on this device only.</p></div>' +
+        '<section class="area stack-sm"><div class="area-h"><h2>Credit illustration</h2><p class="hint">Put in this tax year’s SR&amp;ED spending to see how the published rates apply. The numbers update as you type and stay on this device only.</p></div>' +
         '<div class="notice"><b>An illustration, not a promise.</b> This is arithmetic on the numbers you type. CRA decides what qualifies and what is paid, often after a review, and the result can be lower or nothing. Your accountant or SR&amp;ED advisor prepares the real figures. <a href="#terms">Terms of use</a></div>' +
         '<div class="est">' +
           '<div class="card stack-sm est-in"><div class="fields">' +
@@ -312,7 +312,7 @@
             '<div class="field"><label for="est-ccpc">Company type</label><select id="est-ccpc" data-g="est" data-k="ccpc" data-fk="est-ccpc"><option value="yes"' + (s.ccpc === "yes" ? " selected" : "") + '>CCPC (35% on first $6M)</option><option value="no"' + (s.ccpc === "no" ? " selected" : "") + ">Other corporation (15%)</option></select></div>" +
           '</div><div class="row"><button class="btn alt small" type="button" data-g="est-reset" data-fk="g-est-reset">Reset to sample numbers</button></div></div>' +
           '<div id="est-out">' + estOut(s) + "</div>" +
-        "</div>") +
+        "</div></section>") +
         '<div class="card stack-sm"><h2>Rates across Canada</h2><div class="table-wrap"><table><thead><tr><th>Where</th><th>Credit rate</th><th>Refundable?</th></tr></thead><tbody>' +
           "<tr><td>Federal</td><td>35% (CCPC, on up to $6 million) / 15% (other corporations)</td><td>CCPC: 100% on current costs, 40% on capital property</td></tr>" +
           PROVINCES.map(function (p) { return "<tr><td>" + esc(p[1]) + "</td><td>" + esc(p[2]) + "</td><td>" + esc(p[3].split(". This")[0]) + "</td></tr>"; }).join("") +
@@ -382,8 +382,8 @@
       } else if (!guides) { loadGuides(); list = '<p class="hint" role="status">Loading your funding guides…</p>'; }
       else if (!guides.length) list = '<p class="hint">The funding guides are being set up. Check back soon.</p>';
       else list = guides.map(function (g, i) { return guideHtml(g, i === 0); }).join("");
-      return '<div class="stack-sm"><div class="row between"><h2>Eligibility and how to apply</h2><span class="pill good">Included in your plan</span></div>' +
-        '<p class="lead">For each program: a checklist to see if you qualify, the documents to gather, and every step to apply.</p></div>' + list;
+      return '<section class="area stack-sm"><div class="row between"><h2>Eligibility and how to apply</h2><span class="pill good">Included in your plan</span></div>' +
+        '<p class="lead">For each program: a checklist to see if you qualify, the documents to gather, and every step to apply.</p>' + list + "</section>";
     }
     function lockedPrograms() {
       return '<section class="stack" aria-labelledby="h-main">' +
@@ -414,7 +414,7 @@
       return '<section class="stack" aria-labelledby="h-main">' +
         head("Other funding", "Other funding",
           "Grants, tax credits and loans that can work alongside SR&amp;ED. Most reduce what you claim, so log every one under Costs and grants.") +
-        '<ul class="types">' + types + "</ul>" +
+        '<section class="area stack-sm"><h2>Four kinds of funding</h2><ul class="types">' + types + "</ul></section>" +
         (left >= 0 && left <= 120 ? '<div class="flash">Clean Technology ITC: the key retroactive filing date is ' + h.longDate(CLEAN_TECH_DUE) + ", " + left + " days from today. If you bought electric or hydrogen equipment since March 28, 2023, ask your advisor this week.</div>" : "") +
         '<div class="progs">' + cards + "</div>" +
         guidesSection() +
@@ -525,9 +525,9 @@
       "A complete, well-kept binder makes a claim stronger and a review smoother, but no software can guarantee a CRA outcome."
     ];
     function promisesHtml() {
-      return '<div class="stack-sm"><h2>What we promise</h2><p class="lead">Ten things you get on every plan, from the first day.</p></div>' +
+      return '<section class="area stack-sm"><div class="area-h"><h2>What we promise</h2><p class="hint">Ten things you get on every plan, from the first day.</p></div>' +
         '<ul class="promises">' + PROMISES.map(function (p, i) {
-          return '<li class="promise"><div><b>' + esc(p[1]) + '</b><p class="small muted">' + esc(p[2]) + "</p></div></li>"; }).join("") + "</ul>" +
+          return '<li class="promise"><div><b>' + esc(p[1]) + '</b><p class="small muted">' + esc(p[2]) + "</p></div></li>"; }).join("") + "</ul></section>" +
         '<div class="card honest stack-sm"><h3>What we don’t promise</h3><ul class="plain">' + NOT_PROMISED.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ul></div>";
     }
     function vPlans() {
