@@ -29,6 +29,10 @@ create policy terms_accept on public.terms_acceptances for insert with check (
   user_id = auth.uid() and public.org_role(org_id) in ('admin', 'staff'));
 -- No update or delete policies: an acceptance is permanent.
 
+drop trigger if exists terms_acceptances_audit on public.terms_acceptances;
+create trigger terms_acceptances_audit after insert on public.terms_acceptances
+  for each row execute function public.write_audit();
+
 create or replace function public.terms_accepted(o uuid) returns boolean
 language sql stable security definer set search_path = public as $$
   select exists (select 1 from public.terms_acceptances where org_id = o);

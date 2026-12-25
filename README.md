@@ -1,27 +1,37 @@
-# SR&ED Records Portal (demo)
+# SR&ED Records Portal
 
-A single-page demo of a records portal for Canada's SR&ED tax credit program. It keeps the
-evidence a reviewer asks for, filed as the work happens:
+A records portal for companies that claim Canada’s SR&ED tax credit, by KV WebDesign Inc.
+It keeps the evidence a CRA reviewer asks for, filed as the work happens.
 
-- **Projects**: one sheet per project (objective, uncertainty, what was tried, results)
-- **Evidence**: records tagged to a project, person and date, with locked timestamps
-- **Weekly time**: hours split by project and checked against payroll
-- **Funding and finance**: payroll, receipts, contracts, and grants that reduce the claim
-- **Gap alerts**: what a reviewer would ask for that is not on file yet
-- **Export**: a binder index in the order a reviewer reads it
+- **Projects**: goal, uncertainty, work done and results, matched to Form T661 lines 242, 244 and 246
+- **Records**: dated when filed, then locked
+- **Timesheets**: hours split by project each week and checked against payroll
+- **Costs and grants**, and an **equipment register**
+- **To do**, **Deadlines** and **Claim strength**: what is missing and when it is due
+- **Claim package**: a worksheet in the order of Form T661
+- **Binder**: one folder with a print-ready binder, spreadsheets and the uploaded files
+- **Change history**: who added, changed or removed what
 
-Everything runs in the browser from `index.html`. All businesses, people and amounts are sample
-data and nothing is saved. The portal organizes records; it does not decide whether work
-qualifies for SR&ED.
+The portal organizes records. It does not decide whether work qualifies, and it never files a claim.
 
-## Run it
+## Two modes
 
-Open `index.html` in a browser, or serve the folder:
+- **Sample company**: what you see while `config.js` has no Supabase details, or with `?demo=1`.
+  Everything is made up and nothing is saved.
+- **Live**: members sign in by email and their records are saved in Supabase.
+  Follow `supabase/SETUP.md`, then `supabase/STRIPE.md` for memberships.
+
+`config.js` is public. It only holds public values, never a secret key.
+
+## Run it on a computer
 
 ```bash
 python3 -m http.server 8000
 ```
 
-## Publish with GitHub Pages
+Then open http://localhost:8000.
 
-Settings → Pages → Deploy from a branch → `main` / root.
+## Publish
+
+GitHub Pages serves the `main` branch from the root. When a file in `assets/` changes, raise the
+`?v=` number in `index.html` so browsers fetch the new version.

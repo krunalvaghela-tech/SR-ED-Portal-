@@ -37,7 +37,7 @@
     function st() { return h.state; }
     function txt(v) { return String(v || "").trim(); }
     function recsOf(pid) { return st().evidence.filter(function (e) { return e.project === pid; }).sort(function (a, b) { return a.date < b.date ? 1 : -1; }); }
-    function projHours(pid) { return st().people.reduce(function (s, p) { return s + (Number((st().hours[p.id] || {})[pid]) || 0); }, 0); }
+    function projHours(pid) { return h.yearHours(pid); }   // the whole tax year, not one week
     function missingFinance() { return (st().records || []).filter(function (r) { return r.status === "missing"; }); }
 
     function boxData(pr) {
@@ -48,7 +48,7 @@
         var lines = [], level;
         if (b.k === "costs") {
           var hrs = projHours(pr.id), miss = missingFinance();
-          lines.push(hrs ? h.fmt(hrs) + " h logged to this project in the week of " + h.longDate(h.weekOf) : "No hours logged to this project this week");
+          lines.push(hrs ? h.fmt(hrs) + " h logged to this project this tax year" : "No hours logged to this project yet");
           lines.push("Timesheets " + c.pct + "% complete over the last 8 weeks");
           if (miss.length) lines.push("Missing: " + miss.map(function (r) { return r.label; }).join(", "));
           level = hrs && c.pct >= 80 && !miss.length ? "strong" : hrs || items.length ? "started" : "empty";
@@ -108,7 +108,7 @@
       {k: "span", q: "When did the SR&ED start and end?", box: "experiment",
         ok: function (pr, d) { return recsOf(pr.id).length >= 2; }, tip: "Point to the first and last dated records, and where in the process the experimental work sat."},
       {k: "mixed", q: "How did you separate SR&ED from other work?", box: "costs",
-        ok: function (pr) { return projHours(pr.id) > 0 && st().people.some(function (p) { return Number((st().hours[p.id] || {}).other) > 0; }); }, tip: "Show how timesheets split R&D from routine work such as production, testing to a standard or support."},
+        ok: function (pr) { return projHours(pr.id) > 0 && h.yearHours("other") > 0; }, tip: "Show how timesheets split R&D from routine work such as production, testing to a standard or support."},
       {k: "materials", q: "Which materials were used in the SR&ED, and how much?", box: "costs",
         ok: function (pr, d) { return d.costs.items.some(function (e) { return e.type === "Receipt" || e.type === "Invoice"; }) || (st().records || []).some(function (r) { return /material/i.test(r.label) && r.status === "ok"; }); }, tip: "Tie each receipt to the test it was used or destroyed in."},
       {k: "contracts", q: "What did contractors do, and under what contract?", box: "costs",
@@ -160,8 +160,8 @@
             '<p class="hint">Saved on this device as you type. Practise it out loud with the person who did the work.</p></details></li>';
       }).join("");
       var people = s.people.map(function (p) {
-        var hrs = Number((s.hours[p.id] || {})[pid]) || 0;
-        return hrs ? '<li><span class="who">' + esc(p.name) + '</span><span class="small muted">' + esc(p.role) + " &middot; " + h.fmt(hrs) + " h this week</span></li>" : "";
+        var hrs = h.yearHours(pid, p.id);
+        return hrs ? '<li><span class="who">' + esc(p.name) + '</span><span class="small muted">' + esc(p.role) + " &middot; " + h.fmt(hrs) + " h this tax year</span></li>" : "";
       }).join("");
       return '<section class="stack" aria-labelledby="h-main">' +
         h.pageHead("CRA review", "CRA review",
@@ -177,7 +177,7 @@
             '<div class="card stack-sm"><h2>How a review works</h2><ol class="rv-steps">' + STEPS.map(function (x) { return "<li><b>" + x[0] + "</b><span>" + x[1] + "</span></li>"; }).join("") + "</ol>" +
               '<p class="hint">CRA aims to finish reviews of refundable claims within 180 days of receiving a complete claim, or 90 days if every project was pre-approved. Source: <a href="https://www.canada.ca/en/revenue-agency/services/scientific-research-experimental-development-tax-incentive-program/technical-review-a-guide-claimants.html" target="_blank" rel="noopener">The SR&amp;ED Review Process: A Guide for Claimants</a>, CRA.</p></div>' +
             '<div class="card stack-sm"><h2>Who to have ready</h2><p class="hint">Reviewers interview the people who did or supervised the work, plus someone who can explain the records.</p>' +
-              (people ? '<ul class="rv-people">' + people + "</ul>" : '<p class="hint">No hours logged to this project this week.</p>') + "</div>" +
+              (people ? '<ul class="rv-people">' + people + "</ul>" : '<p class="hint">No hours logged to this project yet.</p>') + "</div>" +
             '<div class="card stack-sm"><h2>In the interview</h2><ul class="plain">' + TIPS.map(function (t) { return "<li>" + t + "</li>"; }).join("") + "</ul></div>" +
           "</div>" +
         "</div></section>";

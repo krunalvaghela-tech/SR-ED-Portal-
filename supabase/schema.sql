@@ -150,9 +150,23 @@ language sql stable security definer set search_path = public as $$
   select public.is_kv_admin() or public.org_role(o) is not null
 $$;
 
+-- False once a trial has run out or a plan was cancelled, unpaid or paused. Members can still
+-- sign in, read and download everything; nothing new can be added until a plan is chosen.
+-- A late payment (past_due) keeps working. Without billing.sql every company counts as active.
+create or replace function public.plan_active(o uuid) returns boolean
+language plpgsql stable security definer set search_path = public as $$
+declare st text; ends timestamptz;
+begin
+  if to_regclass('public.billing') is null then return true; end if;
+  select status, trial_ends_at into st, ends from public.billing where org_id = o;
+  if st is null then return true; end if;
+  if st in ('canceled','unpaid','incomplete_expired','paused') then return false; end if;
+  return not (st = 'trialing' and ends is not null and ends < now());
+end $$;
+
 create or replace function public.can_write(o uuid) returns boolean
 language sql stable security definer set search_path = public as $$
-  select public.is_kv_admin() or public.org_role(o) in ('admin','staff')
+  select public.is_kv_admin() or (public.org_role(o) in ('admin','staff') and public.plan_active(o))
 $$;
 
 create or replace function public.can_manage(o uuid) returns boolean
@@ -219,15 +233,14 @@ drop trigger if exists memberships_timesheet on public.memberships;
 create trigger memberships_timesheet after insert on public.memberships
   for each row execute function public.add_member_to_timesheet();
 
--- Evidence cannot be edited after filing (only the project link may change).
+-- Evidence cannot be edited after filing. Only the project link may change. Comparing the whole row
+-- also locks columns added later (written notes, file size). The database itself may still clear a
+-- link when a project or person is deleted; that runs inside another trigger (depth above 1).
 create or replace function public.lock_evidence() returns trigger
 language plpgsql as $$
 begin
-  if new.recorded_at is distinct from old.recorded_at
-     or new.title is distinct from old.title
-     or new.org_id is distinct from old.org_id
-     or new.file_path is distinct from old.file_path
-     or new.created_by is distinct from old.created_by then
+  if pg_trigger_depth() > 1 then return new; end if;
+  if (to_jsonb(new) - 'project_id') is distinct from (to_jsonb(old) - 'project_id') then
     raise exception 'Evidence is locked once filed. File a new record instead.';
   end if;
   return new;
@@ -260,22 +273,27 @@ do $$ declare t text; begin
   end loop;
 end $$;
 
+-- Every change goes to audit_log. A project photo is kept as a short fingerprint, not the whole
+-- picture, and saves that change nothing but the time stamp are skipped.
 create or replace function public.write_audit() returns trigger
 language plpgsql security definer set search_path = public as $$
+declare o jsonb; n jsonb; k jsonb;
 begin
+  if tg_op in ('UPDATE','DELETE') then o := to_jsonb(old); end if;
+  if tg_op in ('INSERT','UPDATE') then n := to_jsonb(new); end if;
+  if tg_op = 'UPDATE' and (n - 'updated_at' - 'updated_by') = (o - 'updated_at' - 'updated_by') then return null; end if;
+  if o->>'photo' is not null then o := jsonb_set(o, '{photo}', to_jsonb(md5(o->>'photo'))); end if;
+  if n->>'photo' is not null then n := jsonb_set(n, '{photo}', to_jsonb(md5(n->>'photo'))); end if;
+  k := coalesce(n, o);
   insert into audit_log (org_id, table_name, row_id, action, old_row, new_row)
   values (
-    coalesce((to_jsonb(new)->>'org_id')::uuid, (to_jsonb(old)->>'org_id')::uuid),
-    tg_table_name,
-    coalesce((to_jsonb(new)->>'id')::uuid, (to_jsonb(old)->>'id')::uuid),
-    tg_op,
-    case when tg_op in ('UPDATE','DELETE') then to_jsonb(old) end,
-    case when tg_op in ('INSERT','UPDATE') then to_jsonb(new) end);
-  return coalesce(new, old);
+    case when tg_table_name = 'organizations' then (k->>'id')::uuid else (k->>'org_id')::uuid end,
+    tg_table_name, (k->>'id')::uuid, tg_op, o, n);
+  return null;   -- these are "after" triggers, so the return value is not used
 end $$;
 
 do $$ declare t text; begin
-  foreach t in array array['projects','evidence','time_entries','financial_records','funding','people'] loop
+  foreach t in array array['projects','evidence','time_entries','financial_records','funding','people','organizations','memberships'] loop
     execute format('drop trigger if exists %1$s_audit on public.%1$s', t);
     execute format('create trigger %1$s_audit after insert or update or delete on public.%1$s for each row execute function public.write_audit()', t);
   end loop;
@@ -313,6 +331,10 @@ create policy profile_read on public.profiles for select using (
 drop policy if exists profile_update on public.profiles;
 create policy profile_update on public.profiles for update using (id = auth.uid())
   with check (id = auth.uid() and is_kv_admin = public.is_kv_admin());
+-- The name is the only thing people may change. Their email decides which invitations they get,
+-- so it always comes from the address they signed in with.
+revoke insert, update, delete on public.profiles from anon, authenticated;
+grant update (full_name) on public.profiles to authenticated;
 
 -- memberships and invitations: admins manage, members can see their company's list
 drop policy if exists mem_read on public.memberships;

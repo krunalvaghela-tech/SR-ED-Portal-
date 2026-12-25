@@ -7,7 +7,9 @@
   var ORG_NAME = "Tallgrass Robotics Ltd. (sample)";
   var MODE = "demo";            // "demo" or "live"
   var ROLE = "admin";           // admin | staff | advisor | kv
-  function canWrite() { return MODE === "demo" || ROLE === "admin" || ROLE === "staff" || ROLE === "kv"; }
+  // A company whose plan or trial has ended keeps reading and downloading its records, but adds nothing new.
+  function planEnded() { return MODE === "live" && ROLE !== "kv" && !!(GUIDE && GUIDE.ended()); }
+  function canWrite() { return MODE === "demo" || ((ROLE === "admin" || ROLE === "staff" || ROLE === "kv") && !planEnded()); }
   function canManage() { return MODE === "demo" || ROLE === "admin" || ROLE === "kv"; }
   var MONTHS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
   var TYPES = ["Test data","Lab notes","Meeting minutes","Photo","Version history","Progress report","Receipt","Contract"];
@@ -154,22 +156,66 @@
     };
   }
 
-  var state = seed();
+  // Every week of the tax year: weeks[monday][person][project] = hours, sub[monday][person] = 1 once submitted.
+  // state.hours is always this week. The sample company gets a steady, believable year.
+  function sampleWeeks(st) {
+    st.weeks = {}; st.sub = {}; st.weeks[WEEK_OF] = st.hours; st.sub[WEEK_OF] = {};
+    var begin = {p1: "2026-01-12", p2: "2026-04-06", p3: "2026-02-16"}, past = pastWeeks(8);
+    for (var w = addDays(WEEK_OF, -7), n = 0; w >= "2026-01-05"; w = addDays(w, -7), n++) {
+      st.weeks[w] = {}; st.sub[w] = {};
+      st.people.forEach(function (p, i) {
+        var at = past.indexOf(w), rec = {}, sum = 0;
+        if (at >= 0 && !st.history[p.id][at]) return;      // a missed week stays empty
+        ["p1", "p2", "p3"].forEach(function (k, j) {
+          var base = Number(st.hours[p.id][k]) || 0;
+          rec[k] = base && w >= begin[k] ? Math.max(1, base - ((n * 3 + i + j) % 4)) : 0; sum += rec[k];
+        });
+        rec.other = Math.max(0, p.payroll - sum);
+        st.weeks[w][p.id] = rec; st.sub[w][p.id] = 1;
+      });
+    }
+    return st;
+  }
+  function freshSample() { return sampleWeeks(seed()); }
+
+  var state = null;
   var route = "overview";
 
   /* ---------- helpers ---------- */
+  state = freshSample();
   function esc(s) {
     return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
       return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
     });
   }
   function addDays(iso, n) { var d = new Date(iso + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); }
+  function syncHistory() {
+    var ws = pastWeeks(8);
+    state.people.forEach(function (p) { state.history[p.id] = ws.map(function (w) { return (state.sub[w] || {})[p.id] ? 1 : 0; }); });
+  }
+  // Hours on file this tax year, for one project (or all of a person's work when pid is empty).
+  function yearHours(pid, personId) {
+    var a = yearStart(), b = yearEnd(), t = 0;
+    Object.keys(state.weeks || {}).forEach(function (w) {
+      if (w < a || w > b) return;
+      Object.keys(state.weeks[w]).forEach(function (who) {
+        if (personId && who !== personId) return;
+        var h = state.weeks[w][who];
+        if (pid) t += Number(h[pid]) || 0; else Object.keys(h).forEach(function (k) { t += Number(h[k]) || 0; });
+      });
+    });
+    return t;
+  }
+  function weekTotal(w, personId) { var h = ((state.weeks || {})[w] || {})[personId] || {}, t = 0; Object.keys(h).forEach(function (k) { t += Number(h[k]) || 0; }); return t; }
   function pastWeeks(n) { var out = []; for (var i = n; i >= 1; i--) out.push(addDays(WEEK_OF, -7 * i)); return out; }
   function uuid() { return (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : "id-" + Date.now() + "-" + Math.round(Math.random() * 1e9); }
   function days(a, b) { return Math.round((Date.parse(b) - Date.parse(a)) / 864e5); }
   function fmt(n) { return (Math.round(n * 10) / 10).toString(); }
   function plural(n, one, many) { return n + " " + (n === 1 ? one : many); }
-  function person(id) { return state.people.find(function (p) { return p.id === id; }) || {name:"Unknown"}; }
+  function person(id) {
+    var hit = function (p) { return p.id === id; };
+    return state.people.find(hit) || (state.former || []).find(hit) || {name: "Not given"};
+  }
   function project(id) { return state.projects.find(function (p) { return p.id === id; }) || {name:"Unassigned"}; }
   function lastEvidence(pid) {
     var ds = state.evidence.filter(function (e) { return e.project === pid; }).map(function (e) { return e.date; }).sort();
@@ -208,15 +254,26 @@
 
   function gaps() {
     var out = [];
+    // A week is only checked once it is submitted, so an unfinished week never raises a false alarm.
+    var checked = pastWeeks(4).reverse(); if (MODE === "demo" || state.weekSubmitted) checked.unshift(WEEK_OF);
     state.people.forEach(function (p) {
-      var logged = personTotal(p.id);
-      var diff = logged - p.payroll;
-      if (Math.abs(diff) > 1) {
-        out.push({id:"hrs-" + p.id, sev:"high", go:"time", label:"Fix the timesheet",
+      var w = checked.find(function (x) {
+        if (x !== WEEK_OF && !(state.sub[x] || {})[p.id]) return false;
+        return Math.abs(weekTotal(x, p.id) - p.payroll) > 1;
+      });
+      if (w) {
+        out.push({id:"hrs-" + p.id, sev:"high", go:"time", wk: w, label:"Fix the timesheet",
           title: p.name + ": timesheet does not match payroll",
-          detail: "This week's timesheet totals " + fmt(logged) + " h. Payroll paid " + fmt(p.payroll) + " h."});
+          detail: (w === WEEK_OF ? "This week’s timesheet" : "The week of " + longDate(w)) + " totals " + fmt(weekTotal(w, p.id)) + " h. Payroll paid " + fmt(p.payroll) + " h."});
       }
     });
+    // Last week not filled in, once the company has started keeping timesheets.
+    var lastWk = addDays(WEEK_OF, -7), began = Object.keys(state.sub || {}).some(function (x) { return x < WEEK_OF && Object.keys(state.sub[x]).length; });
+    if (began) {
+      var late = state.people.filter(function (p) { return !(state.sub[lastWk] || {})[p.id] && !(p.since && p.since > addDays(lastWk, 6)); });
+      if (late.length) out.push({id:"late", sev:"med", go:"time", wk: lastWk, label:"Fill it in", title: "Last week’s timesheet is not finished",
+        detail: "Still needed for the week of " + longDate(lastWk) + ": " + late.map(function (p) { return p.name; }).join(", ") + "."});
+    }
     state.records.forEach(function (r) {
       if (r.status === "missing") {
         out.push({id:"rec-" + r.id, sev:"high", go:"funding", label:"Add the record",
@@ -252,7 +309,7 @@
   function gapItem(x, i) {
     return '<li class="gap rv" style="transition-delay:' + ((i || 0) * 0.06).toFixed(2) + 's" data-cursor="Open">' + sevPill(x.sev) +
       '<div><p class="t">' + esc(x.title) + '</p><p class="d">' + esc(x.detail) + "</p></div>" +
-      '<a class="btn small alt go" href="#' + x.go + '"' + (x.open ? ' data-open="' + x.open + '"' : "") + ">" + esc(x.label) + "</a></li>";
+      '<a class="btn small alt go" href="#' + x.go + '"' + (x.wk ? ' data-wk="' + x.wk + '"' : "") + (x.open ? ' data-open="' + x.open + '"' : "") + ">" + esc(x.label) + "</a></li>";
   }
   function flashHtml() {
     if (!state.flash) return "";
@@ -347,7 +404,7 @@
     var sc = CLAIM ? CLAIM.score() : null, strength = sc ? sc.pct : null;
     var pk = PACKAGE ? PACKAGE.status().all : null, L = GUIDE ? GUIDE.limits() : null, t2 = addMonthsCRA(yearEnd(), 6);
     var head = pageHead("Overview", esc(companyName()), "", '<button class="btn alt" type="button" data-q="minutes">Write minutes</button><button class="btn" type="button" data-q="file">Add a record</button>',
-      ["Tax year " + YEAR, L ? L.label + " plan" : "", left >= 0 ? "Claim due " + longDate(due) : "Claim deadline passed"]);
+      ["Tax year " + YEAR, GUIDE ? GUIDE.planName() : "", left >= 0 ? "Claim due " + longDate(due) : "Claim deadline passed"]);
 
     // the main chart
     var trailCard = '<section class="sec tr-card" aria-labelledby="h-trail"><div class="row between"><div class="stack-xs"><h2 id="h-trail">Your records through the year</h2>' +
@@ -358,7 +415,7 @@
 
     // what to do, most urgent first
     var needs = g.slice(0, 5).map(function (x, i) {
-      return '<li><span class="bdot' + (x.sev === "high" ? " hi" : "") + '" aria-hidden="true"></span><div><b><span class="sr">' + (x.sev === "high" ? "Urgent: " : "Soon: ") + "</span>" + esc(x.title) + '</b><span class="small muted">' + esc(x.detail) + '</span></div><a class="btn small alt" href="#' + x.go + '"' + (x.open ? ' data-open="' + x.open + '"' : "") + ">" + esc(x.label) + "</a></li>";
+      return '<li><span class="bdot' + (x.sev === "high" ? " hi" : "") + '" aria-hidden="true"></span><div><b><span class="sr">' + (x.sev === "high" ? "Urgent: " : "Soon: ") + "</span>" + esc(x.title) + '</b><span class="small muted">' + esc(x.detail) + '</span></div><a class="btn small alt" href="#' + x.go + '"' + (x.wk ? ' data-wk="' + x.wk + '"' : "") + (x.open ? ' data-open="' + x.open + '"' : "") + ">" + esc(x.label) + "</a></li>";
     }).join("");
     var needsCard = '<section class="sec" aria-labelledby="h-todo"><div class="row between"><h2 id="h-todo">To do</h2>' + (g.length ? '<a class="link-sm" href="#gaps">' + (g.length > 5 ? "See all " + g.length : "See all") + "</a>" : "") + "</div>" +
       (needs ? '<ul class="needs">' + needs + "</ul>" : '<p>You’re up to date. File new records as the work happens, and log hours each Monday.</p>') + "</section>";
@@ -368,8 +425,8 @@
       (plist ? '<ul class="plist">' + plist + "</ul>" : '<p>No projects yet. Add the first one and we’ll build your records around it.</p><div class="row"><button class="btn" type="button" data-act="wizard">Add your first project</button></div>') + "</section>";
 
     // hours by project: a list with thin bars, the largest one in full ink
-    var hrs = state.projects.map(function (pr) { return [pr.name, state.people.reduce(function (s, p) { return s + (Number((state.hours[p.id] || {})[pr.id]) || 0); }, 0)]; });
-    hrs.push(["Non-R&D work", state.people.reduce(function (s, p) { return s + (Number((state.hours[p.id] || {}).other) || 0); }, 0)]);
+    var hrs = state.projects.map(function (pr) { return [pr.name, yearHours(pr.id)]; });
+    hrs.push(["Non-R&D work", yearHours("other")]);
     var hmax = Math.max.apply(null, hrs.map(function (r) { return r[1]; }).concat([1]));
     var top1 = hrs.slice(0, -1).reduce(function (b, r, i) { return r[1] > hrs[b][1] ? i : b; }, 0);
     var hb = '<ul class="hbars">' + hrs.map(function (r, i) {
@@ -383,7 +440,7 @@
       (nd ? noteHtml("Next date", "In " + plural(days(TODAY, nd[1]), "day", "days"), nd[0] + " on " + longDate(nd[1]) + ".") : "") +
       dlHtml("Your claim", [strength == null ? null : [go("strength", "Claim strength"), strength + "%"], pk == null ? null : [go("package", "Claim package"), pk + "% ready"], [go("evidence", "Records on file"), String(state.evidence.length)], ["Added this month", String(monthN)]]) +
       dlHtml("Dates", [["Tax year ends", longDate(yearEnd())], ["T2 return due", longDate(t2)], ["SR&amp;ED claim due", longDate(due)], left >= 0 ? ["Time left", plural(left, "day", "days")] : null], '<a class="link-sm" href="#deadlines">All dates</a>') +
-      '<section class="dcol"><div class="row between"><h2>R&amp;D hours</h2><a class="link-sm" href="#time">Timesheets</a></div><p class="hint">Week of ' + longDate(WEEK_OF) + "</p>" + hb + "</section></aside>";
+      '<section class="dcol"><div class="row between"><h2>R&amp;D hours</h2><a class="link-sm" href="#time">Timesheets</a></div><p class="hint">Tax year ' + YEAR + " so far</p>" + hb + "</section></aside>";
 
     return '<section class="stack ov" aria-labelledby="h-main">' +
       head + flashHtml() + setupHtml() +
@@ -403,7 +460,7 @@
   function projectLine(pr) {
     var s = projectStats(pr), st = pr.status || "Active", c = function (l, v) { return '<span class="pl-c"><span class="pl-k">' + l + "</span>" + v + "</span>"; };
     return '<li><a class="pline" href="#project/' + pr.id + '"><span class="pl-n">' + projPic(pr, "md") + "<b>" + esc(pr.name) + "</b></span>" +
-      c("Records", s.recs.length) + c("Last record", s.last ? longDate(s.last) : "None yet") + c("Hours this week", fmt(s.hrs)) + '<span class="pl-c pl-s"><span class="pl-k">Status</span>' + projectPill(s, st) + "</span></a></li>";
+      c("Records", s.recs.length) + c("Last record", s.last ? longDate(s.last) : "None yet") + c("Hours this year", fmt(s.hrs)) + '<span class="pl-c pl-s"><span class="pl-k">Status</span>' + projectPill(s, st) + "</span></a></li>";
   }
 
   /* ---------- overview panels ---------- */
@@ -494,14 +551,13 @@
   }
   function projectStats(pr) {
     var recs = state.evidence.filter(function (e) { return e.project === pr.id; });
-    var hrs = state.people.reduce(function (s, p) { return s + (Number((state.hours[p.id] || {})[pr.id]) || 0); }, 0);
     var lines = FIELDS.filter(function (f) { return f.limit && String(pr[f.key] || "").trim(); }).length;
     var last = lastEvidence(pr.id);
-    return {recs: recs, hrs: hrs, lines: lines, last: last, age: last ? days(last, TODAY) : null};
+    return {recs: recs, hrs: yearHours(pr.id), lines: lines, last: last, age: last ? days(last, TODAY) : null};
   }
   function evidenceForm(pid) {
     return '<form class="form" id="f-evidence" novalidate><div class="fields">' + (CAPTURE ? CAPTURE.formHtml() : "") +
-      '<div class="field wide tpl-quick"><label for="ev-title">What is it?</label><input id="ev-title" name="title" placeholder="For example: Chamber test 5 data" data-fk="ev-title"></div>' +
+      '<div class="field wide tpl-quick"><label for="ev-title">What is it?</label><input id="ev-title" name="title" maxlength="200" placeholder="For example: Chamber test 5 data" data-fk="ev-title"></div>' +
       '<div class="field wide tpl-quick" id="ev-suggest-row" hidden><p class="hint" id="ev-suggest" aria-live="polite"></p><div><button class="btn small alt" type="button" data-act="use-suggest" data-fk="use-suggest">Use this project</button></div></div>' +
       '<div class="field tpl-quick"><label for="ev-type">Type</label><select id="ev-type" name="type">' + options(TYPES, "Test data") + "</select></div>" +
       '<div class="field"><label for="ev-project">Project</label><select id="ev-project" name="project">' + options(state.projects, pid || (state.projects[0] && state.projects[0].id), "id", "name") + "</select></div>" +
@@ -636,8 +692,8 @@
         '<div class="stack">' +
           '<div class="card stack-sm"><div class="row between"><h2>Profile</h2><span class="stamp">' + done.pct + '% complete</span></div><span class="pb-t" aria-hidden="true"><span style="width:' + done.pct + '%"></span></span>' +
             (done.missing.length ? '<p class="hint">Still needed: ' + done.missing.map(function (f) { return esc(f[1]); }).join(", ") + ".</p>" : '<p class="hint">Complete. Thank you.</p>') + "</div>" +
-          '<div class="card stack-sm"><div class="row between"><h2>Membership</h2><a class="link-sm" href="#plans">Manage</a></div><p><span class="tag">' + (L ? L.label : "Growth") + "</span></p>" + usageHtml() + "</div>" +
-          '<div class="card stack-sm"><div class="row between"><h2>Tax year</h2><a class="link-sm" href="#deadlines">Change</a></div><p>' + longDate(yearStart()) + " to " + longDate(yearEnd()) + '</p><p class="hint">Claim due ' + longDate(claimDue()) + ".</p></div>" +
+          '<div class="card stack-sm"><div class="row between"><h2>Membership</h2>' + (canManage() ? '<a class="link-sm" href="#plans">Manage</a>' : "") + '</div><p><span class="tag">' + (GUIDE ? GUIDE.planName() : "Growth plan") + "</span></p>" + usageHtml() + "</div>" +
+          '<div class="card stack-sm"><div class="row between"><h2>Tax year</h2><a class="link-sm" href="#deadlines">Change</a></div><p>' + longDate(yearStart()) + " to " + longDate(yearEnd()) + '</p><p class="hint">Claim due ' + longDate(claimDue()) + ".</p></div>" + (BINDER ? BINDER.recordsCard() : "") +
         "</div>" +
       "</div></section>";
   }
@@ -654,9 +710,9 @@
   function vProjects() {
     var lines = state.projects.map(projectLine).join("");
     var Lp = GUIDE ? GUIDE.limits() : null, activeN = state.projects.filter(function (p) { return (p.status || "Active") === "Active"; }).length;
-    var form = !canAddProject() ? '<div class="stack-sm"><p>' + esc(projectLimitMsg()) + '</p><div class="row"><a class="btn" href="#plans">See Growth and Scale</a></div></div>' :
+    var form = !canAddProject() ? '<div class="stack-sm"><p>' + esc(projectLimitMsg()) + '</p><div class="row">' + GUIDE.planBtn() + "</div></div>" :
       '<form class="form" id="f-project" novalidate>' +
-      '<div class="field"><label for="np-name">Project name</label><input id="np-name" name="name" placeholder="For example: Sensor enclosure heat test" data-fk="np-name"><p class="hint">Use a plain description of the technical goal. You can change it later.</p></div>' +
+      '<div class="field"><label for="np-name">Project name</label><input id="np-name" name="name" maxlength="120" placeholder="For example: Sensor enclosure heat test" data-fk="np-name"><p class="hint">Use a plain description of the technical goal. You can change it later.</p></div>' +
       '<div class="row"><button class="btn" type="submit" data-fk="np-add">Add project</button></div></form>';
     return '<section class="stack" aria-labelledby="h-main">' +
       pageHead("Projects", "Projects",
@@ -664,7 +720,7 @@
         '<button class="btn" type="button" data-act="drawer" data-target="dr-project" data-needs-write>New project</button>',
         [activeN + " active", plural(state.evidence.length, "record", "records"), Lp && isFinite(Lp.projects) ? Lp.label + " plan: up to " + Lp.projects + " active projects" : ""]) +
       flashHtml() +
-      (state.projects.length ? '<section class="area stack-sm"><h2>All projects</h2><div class="plines"><div class="pl-h" aria-hidden="true"><span>Project</span><span>Records</span><span>Last record</span><span>Hours this week</span><span>Status</span></div><ul>' + lines + "</ul></div></section>"
+      (state.projects.length ? '<section class="area stack-sm"><h2>All projects</h2><div class="plines"><div class="pl-h" aria-hidden="true"><span>Project</span><span>Records</span><span>Last record</span><span>Hours this year</span><span>Status</span></div><ul>' + lines + "</ul></div></section>"
         : '<div class="card empty stack-sm"><h2>No projects yet.</h2><p class="hint">Add the first project you are working on. The binder starts filling in from there.</p><div class="row"><button class="btn" type="button" data-act="drawer" data-target="dr-project">Add a project</button></div></div>') +
       drawerHtml("dr-project", "New project", form) +
       "</section>";
@@ -682,11 +738,11 @@
       return '<button type="button" role="tab" class="ptab' + (on ? " on" : "") + '" aria-selected="' + on + '" data-act="ptab" data-tab="' + t[0] + '" data-fk="ptab-' + t[0] + '">' + solid(t[2]) + "<span>" + t[1] + "</span>" +
         (t[0] === "evidence" ? ' <span class="ptab-n">' + s.recs.length + "</span>" : t[0] === "t661" ? ' <span class="ptab-n">' + s.lines + "/3</span>" : "") + "</button>";
     }).join("") + "</div>";
-    var ppl = state.people.map(function (p) { return [p.name, Number((state.hours[p.id] || {})[pr.id]) || 0]; }).filter(function (x) { return x[1] > 0; }).sort(function (x, y) { return y[1] - x[1]; });
+    var ppl = state.people.map(function (p) { return [p.name, yearHours(pr.id, p.id)]; }).filter(function (x) { return x[1] > 0; }).sort(function (x, y) { return y[1] - x[1]; });
     var projRail = function () {
       return '<aside class="rail" aria-label="Project details">' +
         dlHtml("Details", [["Status", esc(pr.status || "Active")], ["CRA answers written", s.lines + " of 3"], ["Records on file", String(s.recs.length)], ["Last record", s.last ? longDate(s.last) : "None yet"], s.age === null ? null : ["Days since then", String(s.age)]]) +
-        dlHtml("Hours this week", ppl.length ? ppl.map(function (x) { return [esc(x[0]), fmt(x[1]) + " h"]; }).concat([["<b>Total</b>", "<b>" + fmt(s.hrs) + " h</b>"]]) : [["No hours logged yet", ""]], '<a class="link-sm" href="#time">Timesheets</a>') + photoHtml(pr) + "</aside>";
+        dlHtml("Hours this tax year", ppl.length ? ppl.map(function (x) { return [esc(x[0]), fmt(x[1]) + " h"]; }).concat([["<b>Total</b>", "<b>" + fmt(s.hrs) + " h</b>"]]) : [["No hours logged yet", ""]], '<a class="link-sm" href="#time">Timesheets</a>') + photoHtml(pr) + "</aside>";
     };
     var body = "";
     if (tab === "overview") {
@@ -694,7 +750,7 @@
       FIELDS.forEach(function (f) { if (f.limit && !String(pr[f.key] || "").trim()) next.push([{uncertainty: "Write what was uncertain", hypothesis: "Write what work you did", results: "Write what you learned"}[f.key] + " (" + f.tag + ")", "t661"]); });
       if (s.age === null) next.push(["File the first record for this project", "evidence"]);
       else if (pr.status === "Active" && s.age > state.threshold) next.push(["No record for " + s.age + " days. File what happened since " + longDate(s.last), "evidence"]);
-      if (!s.hrs) next.push(["No hours logged to this project this week", "time"]);
+      if (!s.hrs) next.push(["No hours logged to this project yet", "time"]);
       if (RECORDS) RECORDS.nextFor(pr).forEach(function (x) { next.push(x); });
       body = '<div class="split"><div class="split-m">' +
           '<section class="sec goal"><h2>Goal</h2>' + fieldHtml(pr, FIELDS[0]) + "</section>" +
@@ -720,17 +776,17 @@
     } else {
       var rows = state.people.map(function (p) {
         var hrs = Number((state.hours[p.id] || {})[pr.id]) || 0, tot = personTotal(p.id);
-        return '<tr><td>' + esc(p.name) + '<br><span class="small muted">' + esc(p.role) + '</span></td><td class="r num" data-v="' + hrs + '">' + fmt(hrs) + '</td><td class="r num">' + fmt(tot) + '</td><td class="r num">' + (tot ? Math.round(hrs / tot * 100) : 0) + "%</td></tr>";
+        return '<tr><td>' + esc(p.name) + '<br><span class="small muted">' + esc(p.role) + '</span></td><td class="r num" data-v="' + hrs + '">' + fmt(hrs) + '</td><td class="r num">' + fmt(tot) + '</td><td class="r num">' + fmt(yearHours(pr.id, p.id)) + '</td><td class="r num">' + (yearHours("", p.id) ? Math.round(yearHours(pr.id, p.id) / yearHours("", p.id) * 100) : 0) + "%</td></tr>";
       }).join("");
-      body = '<div class="card stack-sm"><div class="row between"><h2>Hours this week</h2><a class="link-sm" href="#time">Open Timesheets</a></div><p class="hint">Week of ' + longDate(WEEK_OF) + ". The share of each person’s week on this project is what supports their wages in the claim.</p>" +
-        '<div class="table-wrap"><table class="dt" id="t-ptime"><thead><tr><th data-sort="text">Person</th><th class="r" data-sort="num">On this project</th><th class="r">Total week</th><th class="r">Share</th></tr></thead><tbody>' + rows + "</tbody></table></div></div>";
+      body = '<div class="card stack-sm"><div class="row between"><h2>Hours on this project</h2><a class="link-sm" href="#time">Open Timesheets</a></div><p class="hint">This week starts ' + longDate(WEEK_OF) + ". The share of each person’s year spent on this project is what supports their wages in the claim.</p>" +
+        '<div class="table-wrap"><table class="dt" id="t-ptime"><thead><tr><th data-sort="text">Person</th><th class="r" data-sort="num">This week</th><th class="r">Their whole week</th><th class="r">This tax year</th><th class="r">Share of their year</th></tr></thead><tbody>' + rows + "</tbody></table></div></div>";
     }
     return '<section class="stack" aria-labelledby="h-main">' +
       pageHead("Project", esc(pr.name), "", (canWrite() ? '<span class="st-ctl" data-v="' + esc(pr.status || "Active") + '"><label class="sr" for="pstatus">Project status</label><select id="pstatus" class="status-sel" data-pstatus="' + pr.id + '" data-fk="pstatus">' +
           ["Active", "Paused", "Closed"].map(function (o) { return "<option" + ((pr.status || "Active") === o ? " selected" : "") + ">" + o + "</option>"; }).join("") + "</select></span>" : "") +
-        (ppl.length ? '<button class="who-ctl" type="button" data-act="ptab" data-tab="time" title="People with hours on this project this week">' + mark(ppl[0][0], "sm") + "<span>" + esc(ppl[0][0]) + (ppl.length > 1 ? " + " + (ppl.length - 1) : "") + "</span></button>" : "") +
+        (ppl.length ? '<button class="who-ctl" type="button" data-act="ptab" data-tab="time" title="People with hours on this project this tax year">' + mark(ppl[0][0], "sm") + "<span>" + esc(ppl[0][0]) + (ppl.length > 1 ? " + " + (ppl.length - 1) : "") + "</span></button>" : "") +
         (tab !== "evidence" ? '<button class="btn" type="button" data-act="drawer" data-target="dr-evidence" data-needs-write>Add a record</button>' : ""),
-        [plural(s.recs.length, "record", "records"), s.last ? "Last record " + longDate(s.last) : "No records yet", fmt(s.hrs) + " hours this week"]) +
+        [plural(s.recs.length, "record", "records"), s.last ? "Last record " + longDate(s.last) : "No records yet", fmt(s.hrs) + " hours this tax year"]) +
       flashHtml() + tabs + '<div class="ptab-body" role="tabpanel">' + body + "</div>" +
       (tab !== "evidence" ? drawerHtml("dr-evidence", "Add a record", evidenceForm(pr.id)) : "") +
       "</section>";
@@ -810,6 +866,7 @@
   function openDrawer(id, from) {
     var d = document.getElementById(id); if (!d) return;
     if (!termsOpen()) { TERMS.prompt(); return; }
+    if (!canWrite()) { toast(planEnded() ? "Your plan has ended. Choose a plan to add records again." : "Advisors can read everything but not change it.", true); return; }
     drawerReturn = from || document.activeElement;
     document.body.appendChild(d);   // out of the animated page, so it covers the whole window
     d.hidden = false; document.body.classList.add("drawer-open");
@@ -851,28 +908,40 @@
       "</section>";
   }
 
+  function viewWeek() { return state.viewWeek || WEEK_OF; }
+  function weekOptions() {
+    var out = [], from = yearStart(), w = WEEK_OF, floor = addDays(WEEK_OF, -56);
+    if (from > floor) from = floor;
+    for (var i = 0; i < 80 && (w >= from); i++, w = addDays(w, -7)) {
+      var n = state.people.filter(function (p) { return (state.sub[w] || {})[p.id]; }).length;
+      out.push('<option value="' + w + '"' + (w === viewWeek() ? " selected" : "") + ">" + longDate(w) + (w === WEEK_OF ? " (this week)" : n >= state.people.length && n ? " (submitted)" : n ? " (" + n + " of " + state.people.length + " submitted)" : " (not submitted)") + "</option>");
+    }
+    return out.join("");
+  }
   function checkHtml(p) {
-    var diff = personTotal(p.id) - p.payroll;
+    var diff = weekTotal(viewWeek(), p.id) - p.payroll;
     if (Math.abs(diff) <= 1) return '<span class="pill good">Matches payroll</span>';
     return '<span class="pill crit">' + fmt(Math.abs(diff)) + " h " + (diff > 0 ? "over" : "under") + " payroll</span>";
   }
 
   function vTime() {
     var head = state.projects.map(function (pr) { return '<th class="r" title="' + esc(pr.name) + '">' + esc(pr.name) + "</th>"; }).join("");
+    var vw = viewWeek(), grid = state.weeks[vw] || {}, isSub = state.people.some(function (p) { return (state.sub[vw] || {})[p.id]; });
     var rows = state.people.map(function (p) {
-      var h = state.hours[p.id] || {};
+      var h = grid[p.id] || {};
       var cells = state.projects.concat([{id:"other", name:"Non-R&D work"}]).map(function (pr) {
         var id = "h-" + p.id + "-" + pr.id;
         return '<td class="r"><label class="sr" for="' + id + '">' + esc(p.name) + ", hours on " + esc(pr.name) + '</label><input id="' + id + '" type="number" min="0" max="80" step="0.5" inputmode="decimal" value="' + esc(h[pr.id] || 0) + '" data-hours="' + p.id + "|" + pr.id + '"></td>';
       }).join("");
       return "<tr><td><strong>" + esc(p.name) + '</strong><br><span class="small muted">' + esc(p.role) + "</span></td>" + cells +
-        '<td class="r num"><strong id="tot-' + p.id + '">' + fmt(personTotal(p.id)) + "</strong></td>" +
+        '<td class="r num"><strong id="tot-' + p.id + '">' + fmt(weekTotal(vw, p.id)) + "</strong></td>" +
         '<td class="r num">' + fmt(p.payroll) + '</td><td id="chk-' + p.id + '">' + checkHtml(p) + "</td></tr>";
     }).join("");
 
-    var c = completion();
+    var c = completion(), wkRd = 0;
+    state.people.forEach(function (p) { state.projects.forEach(function (pr) { wkRd += Number((grid[p.id] || {})[pr.id]) || 0; }); });
     // History covers the 8 weeks before the current one.
-    var weeks = pastWeeks(8).map(function (d) { return MONTHS[Number(d.slice(5, 7)) - 1] + " " + Number(d.slice(8, 10)); });
+    var wkIso = pastWeeks(8), weeks = wkIso.map(function (d) { return MONTHS[Number(d.slice(5, 7)) - 1] + " " + Number(d.slice(8, 10)); });
     var strip = '<span></span>' + weeks.map(function (w) {
       return '<span class="small muted mono" style="writing-mode:vertical-rl;transform:rotate(180deg);height:52px;line-height:20px">' + w + "</span>";
     }).join("") + '<span class="small muted">Done</span>';
@@ -880,16 +949,18 @@
       var hist = state.history[p.id] || [];
       var done = hist.reduce(function (s, v) { return s + v; }, 0);
       strip += "<span>" + esc(p.name) + "</span>" + hist.map(function (v, i) {
-        return '<span class="sq' + (v ? "" : " miss") + '" role="img" aria-label="' + esc(p.name) + ", week of " + longDate(weeks[i]) + ": " + (v ? "completed" : "missed") + '"></span>';
+        return '<span class="sq' + (v ? "" : " miss") + '" role="img" aria-label="' + esc(p.name) + ", week of " + longDate(wkIso[i]) + ": " + (v ? "completed" : "missed") + '"></span>';
       }).join("") + '<span class="num">' + done + "/8</span>";
     });
 
     return '<section class="stack" aria-labelledby="h-main">' +
-      pageHead("", "Timesheets", "Each Monday, everyone splits last week’s hours by project. It takes about two minutes. We check the totals against payroll.", "", ["Week of " + longDate(WEEK_OF), '<span id="wk-total">' + fmt(rdHours()) + "</span> R&amp;D hours", c.pct + "% of the last 8 weeks done"]) +
+      pageHead("", "Timesheets", "Each Monday, everyone splits last week’s hours by project. It takes about two minutes. We check the totals against payroll.", "", ["Week of " + longDate(vw), '<span id="wk-total">' + fmt(wkRd) + "</span> R&amp;D hours", c.pct + "% of the last 8 weeks done"]) +
       flashHtml() +
-      (state.weekSubmitted ? '<p class="flash">Week of ' + longDate(WEEK_OF) + " submitted. Edits now show as changes on the record.</p>" : "") +
-      '<section class="area stack-sm"><h2>Hours this week</h2><div class="table-wrap time"><table><thead><tr><th>Person</th>' + head + '<th class="r">Non-R&amp;D</th><th class="r">Total h</th><th class="r">Payroll h</th><th>Check</th></tr></thead><tbody>' + rows + "</tbody></table></div>" +
-      '<div class="row"><button class="btn" type="button" data-act="submit-week" data-fk="submit-week">' + (state.weekSubmitted ? "Submit changes" : "Submit week") + "</button></div></section>" +
+      '<section class="area stack-sm"><h2>' + (vw === WEEK_OF ? "Hours this week" : "Hours for the week of " + longDate(vw)) + "</h2>" +
+      '<div class="field wk-pick"><label for="wk">Week starting Monday</label><select id="wk" data-week data-fk="wk">' + weekOptions() + '</select><p class="hint">Missed a week? Choose it here and fill it in.</p></div>' +
+      (isSub ? '<p class="flash">This week is submitted. Edits now show as changes on the record.</p>' : "") +
+      '<div class="table-wrap time"><table><thead><tr><th>Person</th>' + head + '<th class="r">Non-R&amp;D</th><th class="r">Total h</th><th class="r">Payroll h</th><th>Check</th></tr></thead><tbody>' + rows + "</tbody></table></div>" +
+      '<div class="row"><button class="btn" type="button" data-act="submit-week" data-fk="submit-week">' + (isSub ? "Submit changes" : "Submit week") + "</button></div></section>" +
       '<div class="card stack-sm"><div class="row between"><h2>The last 8 weeks</h2><span class="pill ' + (c.pct >= 80 ? "good" : "warn") + '">' + c.pct + "% done, target 80%</span></div>" +
       '<div class="legend"><span><span class="sq"></span>Completed</span><span><span class="sq miss"></span>Missed</span></div>' +
       '<div style="overflow-x:auto"><div class="strip">' + strip + "</div></div></div>" +
@@ -903,21 +974,24 @@
                  r.status === "pending" ? '<span class="pill quiet">Not yet due</span>' :
                  '<span class="pill crit">Missing</span>';
       return '<li><div class="rl"><span>' + esc(r.label) + "</span>" + (r.note ? '<span class="small muted">' + esc(r.note) + "</span>" : "") + "</div>" +
-        '<div class="row">' + pill + (r.status === "missing" ? '<button class="btn small alt" type="button" data-act="add-record" data-id="' + r.id + '" data-fk="rec-' + r.id + '">Mark as added</button>' : "") + "</div></li>";
+        '<div class="row">' + pill + (r.status !== "ok" ? '<button class="btn small alt" type="button" data-act="add-record" data-id="' + r.id + '" data-fk="rec-' + r.id + '">Mark as added</button>' :
+          '<button class="btn small alt" type="button" data-act="undo-record" data-id="' + r.id + '" data-fk="rec-' + r.id + '" aria-label="Mark as missing: ' + esc(r.label) + '">Mark as missing</button>') + "</div></li>";
     }).join("");
     var fund = state.funding.map(function (g) {
-      return "<tr><td>" + esc(g.program) + '</td><td class="r num">' + money.format(g.amount) + "</td><td>" + esc(g.period) + "</td></tr>";
+      return "<tr><td>" + esc(g.program) + (g.period ? '<br><span class="small muted">' + esc(g.period) + "</span>" : "") + '</td><td class="r num">' + money.format(g.amount) + "</td>" + (canManage() ? '<td><button class="btn small alt" type="button" data-act="remove-grant" data-id="' + esc(g.id) + '" aria-label="Remove ' + esc(g.program) + '">Remove</button></td>' : "") + "</tr>";
     }).join("");
     return '<section class="stack" aria-labelledby="h-main">' +
       pageHead("", "Costs and grants", "The paperwork behind your costs, and every grant you receive. Grants reduce what you can claim, so your advisor needs to see them.", "", [rc.ok + " of " + state.records.length + " cost records on file", money.format(fundingTotal()) + " in grants and subsidies"]) +
       flashHtml() +
       '<div class="grid2">' +
-        '<div class="card stack-sm"><h2>Cost records</h2><ul class="records">' + recs + "</ul></div>" +
+        '<div class="card stack-sm"><h2>Cost records</h2><ul class="records">' + recs + "</ul>" +
+          '<form class="form" id="f-cost" novalidate><h3>Add a cost record to track</h3><div class="field"><label for="cr-label">What is it?</label><input id="cr-label" name="label" maxlength="120" placeholder="For example: Signed contract, test lab" data-fk="cr-label"></div>' +
+          '<div class="row"><button class="btn" type="submit" data-fk="cr-add">Add to the list</button></div></form></div>' +
         '<div class="card stack-sm"><div class="row between"><h2>Grants and subsidies</h2><span class="stamp">' + money.format(fundingTotal()) + " total</span></div>" +
-          '<div class="table-wrap"><table><thead><tr><th>Program</th><th class="r">Amount</th><th>Period</th></tr></thead><tbody>' +
+          '<div class="table-wrap"><table><thead><tr><th>Program and period</th><th class="r">Amount</th>' + (canManage() ? '<th><span class="sr">Remove</span></th>' : "") + '</tr></thead><tbody>' +
           (fund || '<tr><td colspan="3" class="muted">No grants or subsidies yet.</td></tr>') + "</tbody></table></div>" +
           '<form class="form" id="f-funding" novalidate><h3>Add a grant or subsidy</h3><div class="fields">' +
-            '<div class="field"><label for="fd-program">Program</label><input id="fd-program" name="program" list="programs" placeholder="Manitoba IGP grant" data-fk="fd-program">' +
+            '<div class="field"><label for="fd-program">Program</label><input id="fd-program" name="program" maxlength="120" list="programs" placeholder="Manitoba IGP grant" data-fk="fd-program">' +
             '<datalist id="programs"><option value="Manitoba IGP grant"></option><option value="YESP wage subsidy"></option><option value="NRC IRAP contribution"></option><option value="Mitacs internship"></option></datalist></div>' +
             '<div class="field"><label for="fd-amount">Amount (CAD)</label><input id="fd-amount" name="amount" type="number" min="0" step="100" inputmode="numeric"></div>' +
             '<div class="field"><label for="fd-period">Period</label><input id="fd-period" name="period" placeholder="Jan to Jun 2026"></div>' +
@@ -938,6 +1012,11 @@
       "</section>";
   }
 
+  function yearRecords() { return state.evidence.filter(function (e) { return e.date >= yearStart() && e.date <= yearEnd(); }); }
+  function yearWeeks() {
+    var n = 0; Object.keys(state.sub || {}).forEach(function (w) { if (w >= yearStart() && w <= yearEnd()) n += Object.keys(state.sub[w]).length; });
+    return plural(n, "weekly timesheet", "weekly timesheets");
+  }
   function indexText() {
     var rc = recordCounts(), g = gaps(), c = completion();
     return [
@@ -947,10 +1026,12 @@
       "",
       "00 Cover and index: " + plural(g.length, "missing item", "missing items") + " listed",
       "01 Projects: " + plural(state.projects.length, "project sheet", "project sheets"),
-      "02 People and time: " + plural(state.people.length, "person", "people") + ", " + c.done + " weekly entries",
-      "03 Evidence: " + plural(state.evidence.length, "record", "records") + ", filed by project and date",
+      "02 People and time: " + plural(state.people.length, "person", "people") + ", " + yearWeeks(),
+      "03 Records: " + plural(yearRecords().length, "record", "records") + " this tax year, by project and date",
       "04 Cost records: " + rc.ok + " of " + state.records.length + " on file",
-      "05 Other funding: " + plural(state.funding.length, "entry", "entries") + ", " + money.format(fundingTotal()) + " total",
+      "05 Grants and subsidies: " + plural(state.funding.length, "entry", "entries") + ", " + money.format(fundingTotal()) + " total",
+      "06 Equipment: " + plural(((state.pkg || {}).equip || []).length, "item", "items"),
+      "07 Claim package worksheet",
       "",
       "This binder organizes records. It does not decide whether work qualifies for SR&ED."
     ].join("\n");
@@ -960,23 +1041,18 @@
     var rc = recordCounts(), g = gaps(), c = completion();
     var secs = [
       ["00", "Cover and index", g.length ? plural(g.length, "missing item", "missing items") + " listed on the cover" : "Nothing missing", g.length ? "warn" : "good", g.length ? "Items missing" : "Ready"],
-      ["01", "Projects", plural(state.projects.length, "project sheet", "project sheets") + ", one per project", state.projects.every(function (p) { return answered(p) === 4; }) ? "good" : "warn", state.projects.every(function (p) { return answered(p) === 4; }) ? "Complete" : "Incomplete"],
-      ["02", "People and time", plural(state.people.length, "person", "people") + ", " + c.done + " weekly entries", c.pct >= 80 ? "good" : "warn", c.pct + "% done"],
-      ["03", "Evidence", plural(state.evidence.length, "record", "records") + ", filed by project and date", "good", "Locked"],
+      ["01", "Projects", plural(state.projects.length, "project sheet", "project sheets") + ", one per project", state.projects.length && state.projects.every(function (p) { return answered(p) === 4; }) ? "good" : "warn", !state.projects.length ? "None yet" : state.projects.every(function (p) { return answered(p) === 4; }) ? "Complete" : "Incomplete"],
+      ["02", "People and time", plural(state.people.length, "person", "people") + ", " + yearWeeks(), c.pct >= 80 ? "good" : "warn", c.pct + "% of the last 8 weeks"],
+      ["03", "Records", plural(yearRecords().length, "record", "records") + " this tax year, by project and date", yearRecords().length ? "good" : "warn", yearRecords().length ? "Locked" : "None yet"],
       ["04", "Cost records", rc.ok + " of " + state.records.length + " on file" + (rc.pending ? ", " + rc.pending + " not yet due" : ""), rc.missing ? "crit" : "good", rc.missing ? rc.missing + " missing" : "Complete"],
-      ["05", "Other funding", plural(state.funding.length, "entry", "entries") + ", " + money.format(fundingTotal()) + " total", "good", "Logged"]
+      ["05", "Grants and subsidies", plural(state.funding.length, "entry", "entries") + ", " + money.format(fundingTotal()) + " total", "good", state.funding.length ? "Logged" : "None"],
+      ["06", "Equipment", plural(((state.pkg || {}).equip || []).length, "item", "items") + " in the register", "good", ((state.pkg || {}).equip || []).length ? "Listed" : "None"],
+      ["07", "Claim package worksheet", "Laid out like Form T661", "good", "Included"]
     ];
     var items = secs.map(function (s) {
       return '<li><div class="bd-what"><b>' + esc(s[1]) + '</b><span class="small muted">' + esc(s[2]) + '</span></div><span class="pill ' + s[3] + '">' + esc(s[4]) + "</span>" +
         '<span class="bd-tab' + (s[3] === "good" ? "" : " open") + '" aria-hidden="true">' + s[0] + "</span></li>";
     }).join("");
-    var gen = "";
-    if (state.generated) {
-      gen = '<div class="card stack-sm" role="status"><h2>Sample binder built</h2>' +
-        '<p>1 cover, ' + plural(state.projects.length, "project sheet", "project sheets") + ", " + c.done + " weekly entries, " + plural(state.evidence.length, "record", "records") + " and " + plural(rc.ok, "financial record", "financial records") + ". " +
-        (g.length ? plural(g.length, "missing item is", "missing items are") + " listed on the cover." : "Nothing is missing.") + "</p>" +
-        '<p class="hint">Downloads are off for now. Soon this builds one indexed folder you can hand to your advisor or to CRA.</p></div>';
-    }
     var copyMsg = state.copied === "ok" ? '<span class="hint" role="status">Index copied.</span>' :
                   state.copied === "fail" ? '<span class="hint" role="status">Copy is not available here. Select the text below instead.</span>' : "";
     return '<section class="stack" aria-labelledby="h-main">' +
@@ -987,10 +1063,9 @@
           '<span class="bd-ring" style="top:22%"></span><span class="bd-ring" style="top:50%"></span><span class="bd-ring" style="top:78%"></span></div>' +
         '<div class="bd-pages"><div class="bd-ph"><h2>Index</h2><span class="small muted">' + (company().business_number ? "BN " + esc(company().business_number) + " &middot; " : "") + longDate(yearStart()) + " to " + longDate(yearEnd()) + "</span></div>" +
           '<ol class="bd-secs">' + items + "</ol></div></section>" +
-      (GUIDE && !GUIDE.allows("export") ? GUIDE.upsell("Build and hand over the binder", "Your records are all here and stay safe. Building the indexed binder for your advisor or CRA is part of Growth and Scale.") :
-      '<div class="row"><button class="btn" type="button" data-act="generate" data-fk="generate">Build the binder</button><button class="btn alt" type="button" data-act="copy" data-fk="copy">Copy index text</button>' + copyMsg + "</div>") +
-      gen +
-      '<section class="area stack-sm"><h2>Index as text</h2><pre class="index" aria-label="Binder index text">' + esc(indexText()) + "</pre></section>" +
+      (GUIDE && !GUIDE.allows("export") ? GUIDE.upsell("Build and hand over the binder", "Your records are all here and stay safe. The indexed binder for your advisor or CRA is part of Growth and Scale. You can download the records themselves on any plan, below.") : BINDER ? BINDER.binderCard() : "") +
+      (BINDER ? BINDER.recordsCard() : "") +
+      '<section class="area stack-sm"><div class="row between"><h2>Index as text</h2><button class="btn alt small" type="button" data-act="copy" data-fk="copy">Copy index text</button></div>' + copyMsg + ' <pre class="index" aria-label="Binder index text">' + esc(indexText()) + "</pre></section>" +
       '<p class="hint">The portal organizes your records. Your accountant or SR&amp;ED advisor decides what to claim.</p>' +
       "</section>";
   }
@@ -1000,7 +1075,8 @@
 
   /* ---------- plan and learn sections (assets/guide.js) ---------- */
   var GUIDE = window.SRED_GUIDE ? window.SRED_GUIDE({
-    esc: esc, icon: icon, money: money, longDate: longDate, today: TODAY,
+    esc: esc, icon: icon, money: money, longDate: longDate,
+    get today() { return localISO(new Date()); },      // program deadlines are real dates, also in the sample
     fundingTotal: function () { return fundingTotal(); },
     render: function () { render(); },
     toast: function (t, bad) { toast(t, bad); },
@@ -1021,7 +1097,7 @@
     get today() { return TODAY; }, get state() { return state; }, get mode() { return MODE; },
     get canWrite() { return canWrite() && termsOpen(); }, get canManage() { return canManage() && termsOpen(); }, get orgName() { return companyName(); },
     yearEnd: yearEnd, yearStart: yearStart, claimDue: claimDue, completion: completion, fields: FIELDS, lastEvidence: lastEvidence,
-    setYearEnd: function (iso, sbd) { state.yearEnd = iso; state.sbd = sbd; YEAR = iso.slice(0, 4); persist.yearEnd(iso, sbd); render(); },
+    setYearEnd: function (iso, sbd) { changeYear(iso, sbd); render(); },
     setCheck: function (item, v, ye) { if (item === "filed") state.filed[ye] = v; else state.checklist[item] = v; persist.check(item, v, ye); },
     render: function () { render(); }, toast: function (t, b) { toast(t, b); }
   }) : null;
@@ -1034,13 +1110,42 @@
   /* ---------- claim package, equipment, pre-claim approval (assets/package.js) ---------- */
   var PROV_FORM = {MB: "Manitoba: Schedule 380", BC: "British Columbia: Form T666", AB: "Alberta: Schedule 29 with the AT1 return", NB: "New Brunswick: Schedule 360", NS: "Nova Scotia: Schedule 340", NL: "Newfoundland and Labrador: Schedule 301", YT: "Yukon: Schedule 442", PE: "No provincial R&D credit in PEI", NT: "No territorial R&D credit", NU: "No territorial R&D credit"};
   var PACKAGE = window.SRED_PACKAGE ? window.SRED_PACKAGE({
-    esc: esc, icon: icon, money: money, fmt: fmt, longDate: longDate, plural: plural, addDays: addDays, yearEnd: yearEnd, yearStart: yearStart, claimDue: claimDue, fundingTotal: fundingTotal,
+    esc: esc, icon: icon, money: money, fmt: fmt, longDate: longDate, plural: plural, addDays: addDays, addMonths: addMonthsCRA, yearEnd: yearEnd, yearStart: yearStart, claimDue: claimDue, fundingTotal: fundingTotal,
     get state() { return state; }, get mode() { return MODE; }, get today() { return TODAY; }, get orgName() { return companyName(); }, get canWrite() { return canWrite() && termsOpen(); },
-    company: company, projName: function (id) { return project(id).name; }, provForm: function () { return PROV_FORM[company().province] || "Your advisor confirms the form for your province"; },
+    yearHours: yearHours, company: company, projName: function (id) { return project(id).name; }, provForm: function () { return PROV_FORM[company().province] || "Your advisor confirms the form for your province"; },
     pageHead: pageHead, allows: function (f) { return !GUIDE || GUIDE.allows(f); }, upsell: function (a, b) { return GUIDE ? GUIDE.upsell(a, b) : ""; },
-    fillEstimate: function (o) { if (GUIDE) GUIDE.fillEstimate(o); }, setTab: function (t) { nextTab = t; },
+    fillEstimate: function (o) { if (GUIDE) GUIDE.fillEstimate(o); }, setTab: function (t) { nextTab = t; }, printPackage: function () { if (BINDER) BINDER.printDoc("Claim package, " + companyName(), "<h1>Claim package</h1><p><b>" + esc(company().legal_name || companyName()) + "</b>, tax year " + longDate(yearStart()) + " to " + longDate(yearEnd()) + "</p>" + BINDER.packageHtml()); },
     savePkg: function () { persist.pkg(); }, render: function () { render(); }, toast: function (t, b) { toast(t, b); }
   }) : null;
+  /* A new tax year starts with a clean checklist and no costs, and keeps what carries over: contacts,
+     equipment, project details. The old year stays as it was: change the year end back to see it. */
+  function changeYear(iso, sbd) {
+    var old = yearEnd(), far = Math.abs(days(old, iso)) >= 300;
+    if (far) {
+      var ys = state.years || (state.years = {});
+      ys[old] = {checklist: state.checklist, pkg: state.pkg};
+      var was = ys[iso] || {};
+      state.checklist = was.checklist || {};
+      state.pkg = was.pkg || (PACKAGE ? PACKAGE.nextYear(state.pkg) : {});
+    }
+    state.yearEnd = iso; state.sbd = sbd; YEAR = iso.slice(0, 4); state.viewWeek = null;
+    persist.yearEnd(iso, sbd);
+    if (!far && iso !== old && MODE === "live") {      // a corrected date: the year's answers move with it
+      Object.keys(state.checklist).forEach(function (k) { persist.check(k, state.checklist[k], iso); });
+      if (state.pkgOk && Object.keys(state.pkg || {}).length) persist.pkg();
+    }
+    if (far) {
+      run("pkg");
+      toast("Tax year ending " + longDate(iso) + ". Costs and the checklist are kept separately for each year.");
+      if (MODE === "live") {
+        var st = state, org = orgId;
+        readPkg(org, iso).then(function (got) {
+          if (state !== st || orgId !== org || yearEnd() !== iso) return;
+          st.pkgOk = got.ok; st.pkgYear = iso; if (got.data) st.pkg = got.data; render();
+        });
+      }
+    }
+  }
   var nextTab = "";
   if (PACKAGE) {
     var putNav = function (key, before, after) {
@@ -1054,6 +1159,8 @@
     esc: esc, icon: icon, get route() { return route; },
     paid: function () { return GUIDE && GUIDE.paid ? GUIDE.paid() : true; },
     locked: function () { return !termsOpen(); },
+    planBtn: function (l, a) { return GUIDE ? GUIDE.planBtn(l, a) : ""; },
+    canGo: function (go) { return ROUTES.indexOf(go) >= 0; },
     training: (window.SRED_CONFIG || {}).training || {}
   }) : null;
   if (GUIDE) {
@@ -1070,7 +1177,7 @@
   /* ---------- evidence boxes and CRA review prep (assets/records.js) ---------- */
   var RECORDS = window.SRED_RECORDS ? window.SRED_RECORDS({
     esc: esc, icon: icon, longDate: longDate, plural: plural, fmt: fmt,
-    get weekOf() { return WEEK_OF; }, get today() { return TODAY; }, get state() { return state; }, get orgId() { return orgId; },
+    yearHours: yearHours, get weekOf() { return WEEK_OF; }, get today() { return TODAY; }, get state() { return state; }, get orgId() { return orgId; },
     completion: function () { return completion(); }, pageHead: function (a, b, c, d, e) { return pageHead(a, b, c, d, e); },
     render: function () { render(); }, toast: function (t, b) { toast(t, b); }
   }) : null;
@@ -1113,6 +1220,35 @@
     render();
   }
 
+  /* ---------- binder, record download and change history (assets/binder.js) ---------- */
+  var demoLog = [];
+  function sampleLog() {
+    var ago = function (d) { return d + "T15:" + String(10 + (d.charCodeAt(9) * 7) % 49) + ":00"; };
+    return demoLog.concat(state.evidence.filter(function (e) { return !demoLog.some(function (x) { return x.new_row && x.new_row.id === e.id; }); }).map(function (e) {
+      return {table_name: "evidence", action: "INSERT", who: person(e.person).name, changed_at: ago(e.date), new_row: {id: e.id, title: e.title}}; }).reverse());
+  }
+  function logDemo(table, action, now, was) {
+    var top = demoLog[0];   // one entry while someone keeps typing in the same field
+    if (action === "UPDATE" && top && top.table_name === table && top.action === action && top.key === now.id && Object.keys(was || {}).join() === top.fields) { top.new_row = Object.assign({}, top.new_row, now); return; }
+    demoLog.unshift({table_name: table, action: action, who: "You (demo account)", changed_at: new Date().toISOString(), key: now && now.id, fields: Object.keys(was || {}).join(), new_row: action === "DELETE" ? null : now, old_row: action === "INSERT" ? null : Object.assign({}, now, was)});
+  }
+  var BINDER = window.SRED_BINDER ? window.SRED_BINDER({
+    esc: esc, money: money, fmt: fmt, longDate: longDate, plural: plural, pageHead: function (a, b, c, d, e) { return pageHead(a, b, c, d, e); }, toast: function (t, b) { toast(t, b); }, render: function () { render(); },
+    get state() { return state; }, get mode() { return MODE; }, get today() { return TODAY; }, get year() { return YEAR; }, get orgName() { return companyName(); }, get orgId() { return orgId; }, get sb() { return sb; }, get me() { return me; }, get route() { return route; },
+    company: company, get coFields() { return CO_FIELDS; }, yearStart: yearStart, yearEnd: yearEnd, claimDue: claimDue, yearHours: yearHours, gaps: gaps, fundingTotal: fundingTotal,
+    projName: function (id) { return id ? project(id).name : "No project"; }, personName: function (id) { return person(id).name; }, fileBytes: fileBytes, bytesText: bytesText,
+    classify: function (e) { return PACKAGE ? PACKAGE.classify(e) : {t: "", line: ""}; }, packageRows: function () { return PACKAGE ? PACKAGE.rows() : []; }, packageCsv: function () { return PACKAGE ? PACKAGE.csv() : ""; },
+    allows: function (f) { return !GUIDE || GUIDE.allows(f); }, upsell: function (a, b, c) { return GUIDE ? GUIDE.upsell(a, b, c) : ""; },
+    demoLog: sampleLog, flush: function () { return flushSaves(); },
+    fetchFile: async function (e) {
+      var url = localFiles[e.id] && localFiles[e.id].url;
+      if (!url && MODE === "live" && e.filePath) { var r = await sb.storage.from("evidence").createSignedUrl(e.filePath, 600); if (r.error) return null; url = r.data.signedUrl; }
+      if (!url) return null;
+      var f = await fetch(url); return f.ok ? f.blob() : null;
+    }
+  }) : null;
+  if (BINDER) { NAV.push(BINDER.nav); ROUTES.push("history"); NAV_ICON.history = "clock"; VIEWS.history = BINDER.view; }
+
   /* ---------- terms of use, mandatory acceptance and the acceptance record (assets/terms.js) ---------- */
   var TERMS = window.SRED_TERMS ? window.SRED_TERMS({
     esc: esc, icon: icon, longDate: longDate, pageHead: function (a, b, c, d, e) { return pageHead(a, b, c, d, e); },
@@ -1151,7 +1287,7 @@
     ["Daily work", [["Overview", "squares-four", ["overview"]], ["Projects", "folder-simple", ["projects"]], ["Records", "files", ["evidence", "inbox"]], ["Timesheets", "clock", ["time"]], ["Costs", "receipt", ["funding", "equipment"]]]],
     ["Your claim", [["To do", "list-checks", ["gaps"]], ["Deadlines", "calendar-blank", ["deadlines", "approval"]], ["Claim file", "clipboard-text", ["strength", "package", "export"]], ["CRA review", "shield-check", ["review"]]]],
     ["Learn", [["SR&ED guide", "book-open-text", ["learn", "eligibility", "claimable", "programs"]], ["Portal guide", "graduation-cap", ["portal-guide"]]]],
-    ["Account", [["All companies", "buildings", ["companies"]], ["Company", "buildings", ["company", "team", "plans", "terms"]]]]
+    ["Account", [["All companies", "buildings", ["companies"]], ["Company", "buildings", ["company", "team", "plans", "history", "terms"]]]]
   ];
   function menuGroups() {
     var by = {}, used = {};
@@ -1167,7 +1303,7 @@
   function isLocked(k) { return !!((GUIDE && GUIDE.locked && GUIDE.locked(k)) || (PACKAGE && PACKAGE.locked(k))); }
   function lockHtml(k) { return isLocked(k) ? '<span class="tab-lock" title="Growth and Scale plans">' + icon("lock-simple") + '<span class="sr">Included in Growth and Scale</span></span>' : ""; }
   var TAB_ICON = {evidence: "files", inbox: "envelope", funding: "receipt", equipment: "flask", deadlines: "calendar-blank", approval: "seal-check", strength: "gauge", package: "clipboard-text", export: "books",
-    learn: "book-open-text", eligibility: "scales", claimable: "check-circle", programs: "hand-coins", company: "buildings", team: "users", plans: "credit-card", terms: "scroll"};
+    learn: "book-open-text", eligibility: "scales", claimable: "check-circle", programs: "hand-coins", company: "buildings", team: "users", plans: "credit-card", history: "clock", terms: "scroll"};
   // Tabs for pages that share a menu entry, placed under the page title.
   function pageTabs() {
     var fam = null;
@@ -1227,7 +1363,7 @@
       uc.innerHTML = '<span class="avatar" aria-hidden="true">' + esc((uname || "?").charAt(0).toUpperCase()) + '</span><span class="uc-t"><b>' + esc(uname) + "</b><span>" + esc(urole) + "</span></span>";
     }
     var so = document.getElementById("sideOrg");
-    if (so && (MODE === "demo" || (myOrgs.length <= 1 && ROLE !== "kv"))) so.innerHTML = orgCardHtml();
+    if (so && (MODE === "demo" || (orgId && myOrgs.length <= 1 && ROLE !== "kv"))) so.innerHTML = orgCardHtml();
   }
 
   // On a computer the white panel scrolls inside the frame; on a phone the page itself scrolls.
@@ -1278,6 +1414,7 @@
 
   function routeFromHash() {
     var h = (location.hash || "").replace("#", "");
+    if (MODE === "live" && !orgId) return "companies";
     var m = /^project\/([\w-]+)$/.exec(h);
     if (m) { if (curProject !== m[1]) state.ptab = "overview"; if (nextTab) { state.ptab = nextTab; nextTab = ""; } curProject = m[1]; return "project"; }
     if (h === "accept" && TERMS) return "accept";
@@ -1285,7 +1422,7 @@
   }
 
   window.addEventListener("hashchange", function () {
-    var go = function () { route = routeFromHash(); state.copied = ""; state.flash = null; render(true); };
+    var go = function () { route = routeFromHash(); state.copied = ""; if (state.flash && state.flash.keep) state.flash.keep = false; else state.flash = null; render(true); };
     go();
   });
 
@@ -1303,6 +1440,7 @@
         dtApply(document.getElementById(tid)); return;
       }
     }
+    var wkA = e.target.closest("a[data-wk]"); if (wkA) state.viewWeek = wkA.getAttribute("data-wk") === WEEK_OF ? null : wkA.getAttribute("data-wk");
     var o = e.target.closest("[data-open]");
     if (o) state.open[o.getAttribute("data-open")] = true;
 
@@ -1311,7 +1449,7 @@
     var act = t.getAttribute("data-act");
 
     if (act === "reset") {
-      state = seed(); if (PACKAGE) state.pkg = PACKAGE.sample();
+      state = freshSample(); demoLog = []; if (PACKAGE) state.pkg = PACKAGE.sample();
       state.flash = {text: "Sample data restored."};
       render();
       return;
@@ -1323,10 +1461,16 @@
       return;
     }
     if (act === "submit-week") {
-      state.weekSubmitted = true;
-      persist.submitWeek();
-      var issues = state.people.filter(function (p) { return Math.abs(personTotal(p.id) - p.payroll) > 1; });
-      state.flash = issues.length ?
+      var sw = viewWeek(), did = state.people.filter(function (p) { return weekTotal(sw, p.id) > 0; });
+      if (!did.length) { toast("Enter some hours first, then submit the week.", true); return; }
+      var none = state.people.filter(function (p) { return !weekTotal(sw, p.id); });
+      if (!state.sub[sw]) state.sub[sw] = {};
+      did.forEach(function (p) { state.sub[sw][p.id] = 1; });
+      if (sw === WEEK_OF) state.weekSubmitted = true;
+      syncHistory();
+      persist.submitWeek(sw, did.map(function (p) { return p.id; }));
+      var issues = did.filter(function (p) { return Math.abs(weekTotal(sw, p.id) - p.payroll) > 1; });
+      state.flash = none.length ? {bad: true, text: "Submitted for " + plural(did.length, "person", "people") + ". No hours yet for " + none.map(function (p) { return p.name; }).join(", ") + "."} : issues.length ?
         {bad: true, text: "Submitted with " + plural(issues.length, "mismatch", "mismatches") + " against payroll. It stays on your to-do list until it’s fixed."} :
         {text: "Week submitted. All timesheets match payroll."};
       render();
@@ -1335,14 +1479,23 @@
     if (act === "add-record") {
       var id = t.getAttribute("data-id");
       state.records.forEach(function (r) { if (r.id === id) r.status = "ok"; });
-      persist.recordOk(id);
+      persist.recordStatus(id, "ok");
       state.flash = {text: "Marked as on file. It’s off your to-do list."};
       render();
       return;
     }
-    if (act === "generate") {
-      state.generated = true;
-      render();
+    if (act === "undo-record") {
+      state.records.forEach(function (r) { if (r.id === t.getAttribute("data-id")) r.status = "missing"; });
+      persist.recordStatus(t.getAttribute("data-id"), "missing");
+      state.flash = {text: "Marked as missing. It’s back on your to-do list."}; render();
+      return;
+    }
+    if (act === "remove-grant") {
+      if (!canManage()) return;
+      var gr = state.funding.find(function (x) { return x.id === t.getAttribute("data-id"); });
+      if (!gr || !confirm("Remove " + gr.program + ", " + money.format(gr.amount) + "? The change is kept in the change history.")) return;
+      state.funding = state.funding.filter(function (x) { return x !== gr; }); persist.removeFunding(gr.id);
+      state.flash = {text: "Removed " + gr.program + "."}; render();
       return;
     }
     if (act === "copy") {
@@ -1374,17 +1527,18 @@
     }
     if (t.matches("input[data-hours]")) {
       var parts = t.getAttribute("data-hours").split("|");
-      var v = parseFloat(t.value);
-      if (!state.hours[parts[0]]) state.hours[parts[0]] = {};
-      state.hours[parts[0]][parts[1]] = isNaN(v) || v < 0 ? 0 : v;
-      persist.hours(parts[0], parts[1], state.hours[parts[0]][parts[1]]);
+      var v = parseFloat(t.value), hw = viewWeek(), hg = state.weeks[hw] || (state.weeks[hw] = {});
+      if (v > 80) { v = 80; t.value = "80"; toast("80 hours is the most you can log for one person on one project in a week.", true); }
+      if (!hg[parts[0]]) hg[parts[0]] = {};
+      hg[parts[0]][parts[1]] = isNaN(v) || v < 0 ? 0 : v;
+      persist.hours(hw, parts[0], parts[1], hg[parts[0]][parts[1]]);
       var p = person(parts[0]);
       var tot = document.getElementById("tot-" + p.id);
       var chk = document.getElementById("chk-" + p.id);
       var wk = document.getElementById("wk-total");
-      if (tot) tot.textContent = fmt(personTotal(p.id));
+      if (tot) tot.textContent = fmt(weekTotal(hw, p.id));
       if (chk) chk.innerHTML = checkHtml(p);
-      if (wk) wk.textContent = fmt(rdHours());
+      if (wk) { var rd = 0; Object.keys(hg).forEach(function (a) { Object.keys(hg[a]).forEach(function (b) { if (b !== "other") rd += Number(hg[a][b]) || 0; }); }); wk.textContent = fmt(rd); }
       renderNav();
       return;
     }
@@ -1426,6 +1580,7 @@
 
   document.addEventListener("change", function (e) {
     var t = e.target;
+    if (t.matches("select[data-week]")) { state.viewWeek = t.value === WEEK_OF ? null : t.value; render(); return; }
     if (t.matches("select[data-filter]")) {
       state.filters[t.getAttribute("data-filter")] = t.value;
       render();
@@ -1446,6 +1601,14 @@
     if (d && d.matches && d.matches("details[data-det]")) state.open[d.getAttribute("data-det")] = d.open;
   }, true);
 
+  // Say what is wrong inside the form and leave everything the person typed where it is.
+  function formErr(form, text, field) {
+    var p = form.querySelector(".form-err");
+    if (!p) { form.insertAdjacentHTML("afterbegin", '<p class="flash bad form-err" role="alert"></p>'); p = form.querySelector(".form-err"); }
+    p.textContent = text;
+    [].forEach.call(form.querySelectorAll("[aria-invalid]"), function (x) { x.removeAttribute("aria-invalid"); });
+    if (field) { field.setAttribute("aria-invalid", "true"); field.focus(); } else if (p.scrollIntoView) p.scrollIntoView({block: "nearest"});
+  }
   document.addEventListener("submit", function (e) {
     var form = e.target;
     e.preventDefault();
@@ -1454,11 +1617,10 @@
       if (built && built.error) { var fe = form.querySelector(".tpl-err") || form.insertAdjacentHTML("afterbegin", '<p class="flash bad tpl-err" role="alert"></p>') || form.querySelector(".tpl-err"); fe.textContent = built.error; if (built.focus) built.focus.focus(); return; }
       var title = built ? built.title : form.elements.title.value.trim();
       if (!title) {
-        state.flash = {bad: true, text: "Add a short description of the record, then file it."};
-        render();
-        var ti = document.getElementById("ev-title"); if (ti) ti.focus();
+        formErr(form, "Add a short description of the record, then file it.", form.elements.title);
         return;
       }
+      if (!form.elements.project.value) { formErr(form, "Add a project first. Every record belongs to one."); return; }
       var fileInput = form.elements.file;
       var fileObj = fileInput && fileInput.files && fileInput.files[0] ? fileInput.files[0] : null;
       var rec = {
@@ -1466,10 +1628,10 @@
         date: TODAY, title: title, type: built ? built.type : form.elements.type.value, project: form.elements.project.value,
         person: form.elements.person.value, source: form.elements.source.value, file: fileObj ? fileObj.name : "", notes: built ? built.notes : ""
       };
-      if (fileObj && fileObj.size > 50 * 1024 * 1024) { state.flash = {bad: true, text: fileObj.name + " is over 50 MB. Choose a smaller file."}; render(); return; }
+      if (fileObj && fileObj.size > 50 * 1024 * 1024) { formErr(form, fileObj.name + " is over 50 MB. Choose a smaller file."); return; }
       if (fileObj) {
         var su = usage().storage;
-        if (su.used + fileObj.size > su.max) { state.flash = {bad: true, text: "Your evidence locker is full: " + bytesText(su.used) + " of " + gbText(su.gb) + " used. Upgrade your plan for more space, or file the record without the file."}; render(); return; }
+        if (su.used + fileObj.size > su.max) { formErr(form, "Your storage is full: " + bytesText(su.used) + " of " + gbText(su.gb) + " used. Upgrade your plan for more space, or file the record without the file."); return; }
         localFiles[rec.id] = {url: URL.createObjectURL(fileObj), type: fileObj.type, name: fileObj.name, size: fileObj.size};
         rec.size = fileObj.size;
       }
@@ -1507,26 +1669,30 @@
       if (!canAddProject()) { state.flash = {bad: true, text: projectLimitMsg()}; render(); return; }
       var name = form.elements.name.value.trim();
       if (!name) {
-        state.flash = {bad: true, text: "Give the project a name, then add it."};
-        render();
-        var ni = document.getElementById("np-name"); if (ni) ni.focus();
+        formErr(form, "Give the project a name, then add it.", form.elements.name);
         return;
       }
       var id = uuid();
       var np = {id: id, name: name, status: "Active", objective: "", uncertainty: "", hypothesis: "", results: ""};
       state.projects.push(np);
       persist.addProject(np);
-      state.flash = {text: "Added \"" + name + "\". Start with the goal, then the T661 lines as the work starts."};
+      state.flash = {keep: true, text: "Added \"" + name + "\". Start with the goal, then answer CRA’s questions as the work starts."};
       state.ptab = "overview";
       location.hash = "project/" + id;
       return;
+    }
+    if (form.id === "f-cost") {
+      var lb = form.elements.label.value.trim();
+      if (!lb) { formErr(form, "Say what the record is.", form.elements.label); return; }
+      var cr = {id: uuid(), label: lb, status: "missing", note: ""};
+      state.records.push(cr); persist.addRecord(cr);
+      state.flash = {text: "Added \"" + lb + "\". Mark it as added once you have it."}; render(); return;
     }
     if (form.id === "f-funding") {
       var program = form.elements.program.value.trim();
       var amount = parseFloat(form.elements.amount.value);
       if (!program || isNaN(amount) || amount <= 0) {
-        state.flash = {bad: true, text: "Enter the program name and an amount above zero."};
-        render();
+        formErr(form, !program ? "Enter the program name." : "Enter an amount above zero.", !program ? form.elements.program : form.elements.amount);
         return;
       }
       var fr = {id: uuid(), program: program, amount: amount, period: form.elements.period.value.trim() || "Not given"};
@@ -1748,12 +1914,25 @@
       return {ok: !r.error, data: r.data ? r.data.data || {} : null};
     } catch (e) { return {ok: false, data: null}; }
   }
-  function later(key, fn, ms) { clearTimeout(timers[key]); timers[key] = setTimeout(fn, ms || 600); }
+  // Typing is saved a moment after it stops. Each field has its own queue, so saves land in order,
+  // and flushSaves() sends anything still waiting (before submitting, signing out or leaving the page).
+  var queue = {}, busy = {}, leaving = false;
+  function run(key) {
+    var fn = queue[key]; if (!fn) return busy[key] || Promise.resolve();
+    clearTimeout(timers[key]); delete queue[key];
+    var p = (busy[key] || Promise.resolve()).then(fn).catch(function (e) { console.error(e); toast("Not saved. Check your connection and try again.", true); });
+    busy[key] = p; p.then(function () { if (busy[key] === p) delete busy[key]; });
+    return p;
+  }
+  function later(key, fn, ms) { queue[key] = fn; clearTimeout(timers[key]); timers[key] = setTimeout(function () { run(key); }, ms || 600); }
+  function flushSaves() { Object.keys(queue).forEach(run); return Promise.all(Object.keys(busy).map(function (k) { return busy[k]; })); }
+  document.addEventListener("visibilitychange", function () { if (document.visibilityState === "hidden") { leaving = true; flushSaves(); } else leaving = false; });
+  window.addEventListener("pagehide", function () { leaving = true; flushSaves(); });
   var persist = {
     projectField: function (pid, key, value) {
       if (MODE !== "live") return;
       var patch = {}; patch[key] = value;
-      later("p-" + pid + key, function () { sb.from("projects").update(patch).eq("id", pid).then(function (r) { check(r, "the project"); }); });
+      later("p-" + pid + key, function () { return sb.from("projects").update(patch).eq("id", pid).then(function (r) { check(r, "the project"); }); });
     },
     addProject: function (pr) {
       if (MODE !== "live") return;
@@ -1786,25 +1965,34 @@
         go(path);
       });
     },
-    hours: function (personId, projectKey, value) {
+    hours: function (week, personId, projectKey, value) {
       if (MODE !== "live") return;
-      var key = personId + "|" + projectKey;
+      var key = week + "|" + personId + "|" + projectKey, org = orgId;
       later("h-" + key, function () {
         var id = entryIds[key];
         var q = id ? sb.from("time_entries").update({hours: value}).eq("id", id) :
-          sb.from("time_entries").insert({id: (entryIds[key] = uuid()), org_id: orgId, person_id: personId,
-            week_of: WEEK_OF, project_id: projectKey === "other" ? null : projectKey, hours: value});
-        q.then(function (r) { if (!check(r, "the hours") && !id) delete entryIds[key]; });
+          sb.from("time_entries").insert({id: (entryIds[key] = uuid()), org_id: org, person_id: personId,
+            week_of: week, project_id: projectKey === "other" ? null : projectKey, hours: value});
+        return q.then(function (r) { if (!check(r, "the hours") && !id) delete entryIds[key]; });
       }, 700);
     },
-    submitWeek: function () {
+    submitWeek: async function (week, ids) {
       if (MODE !== "live") return;
-      sb.from("time_entries").update({submitted_at: new Date().toISOString()})
-        .eq("org_id", orgId).eq("week_of", WEEK_OF).then(function (r) { check(r, "the week"); });
+      var org = orgId;
+      await flushSaves();           // hours typed a moment ago must be saved before the week is marked submitted
+      check(await sb.from("time_entries").update({submitted_at: new Date().toISOString()}).eq("org_id", org).eq("week_of", week).in("person_id", ids), "the week");
     },
-    recordOk: function (id) {
+    addRecord: function (x) {
       if (MODE !== "live") return;
-      sb.from("financial_records").update({status: "ok"}).eq("id", id).then(function (r) { check(r, "the record"); });
+      sb.from("financial_records").insert({id: x.id, org_id: orgId, label: x.label, status: x.status}).then(function (r) { check(r, "the cost record"); });
+    },
+    removeFunding: function (id) {
+      if (MODE !== "live") return;
+      sb.from("funding").delete().eq("id", id).then(function (r) { check(r, "the change"); });
+    },
+    recordStatus: function (id, status) {
+      if (MODE !== "live") return;
+      sb.from("financial_records").update({status: status}).eq("id", id).then(function (r) { check(r, "the record"); });
     },
     addFunding: function (f) {
       if (MODE !== "live") return;
@@ -1817,7 +2005,7 @@
     },
     yearEnd: function (iso, sbd) {
       if (MODE !== "live" || !canManage()) return;
-      later("ye", function () { sb.from("organizations").update({fiscal_year_end: iso, ccpc_sbd: sbd}).eq("id", orgId).then(function (r) { check(r, "the year end"); }); });
+      later("ye", function () { return sb.from("organizations").update({fiscal_year_end: iso, ccpc_sbd: sbd}).eq("id", orgId).then(function (r) { check(r, "the year end"); }); });
     },
     check: function (item, status, ye) {
       if (MODE !== "live" || !canWrite()) return;
@@ -1829,10 +2017,14 @@
     pkg: function () {
       if (MODE !== "live" || !canWrite()) return;
       if (!state.pkgOk) { toast("Not saved: the claim package did not load. Reload the page and try again.", true); return; }
-      var org = orgId, st = state;
+      var org = orgId, st = state, mine = state.pkg, wasYe = yearEnd();
       later("pkg", async function () {
         if (state !== st || orgId !== org) return;
-        var ye = yearEnd();
+        var ye = yearEnd(), kept = (st.years || {})[wasYe];
+        if (st.pkg !== mine && kept && kept.pkg === mine) {      // edited just before switching years: save it to its own year
+          check(await sb.from("claim_package").upsert({org_id: org, year_end: wasYe, data: JSON.parse(JSON.stringify(mine)), updated_by: me && me.id}, {onConflict: "org_id,year_end"}), "the claim package");
+          return;
+        }
         if (ye !== st.pkgYear) {      // the year end changed: use that year's package if there is one, else carry this one over
           var got = await readPkg(org, ye);
           if (!got.ok) { toast("Not saved: the claim package did not load. Reload the page and try again.", true); return; }
@@ -1845,14 +2037,28 @@
     },
     threshold: function (n) {
       if (MODE !== "live" || !canManage()) return;
-      later("thr", function () { sb.from("organizations").update({gap_threshold_days: n}).eq("id", orgId).then(function (r) { check(r, "the alert level"); }); });
+      later("thr", function () { return sb.from("organizations").update({gap_threshold_days: n}).eq("id", orgId).then(function (r) { check(r, "the alert level"); }); });
     }
   };
 
+  // The sample company keeps its own change history, so people can see how it works.
+  function demoNote(k, a) {
+    if (k === "addProject") logDemo("projects", "INSERT", {id: a[0].id, name: a[0].name});
+    else if (k === "evidence") logDemo("evidence", "INSERT", {id: a[0].id, title: a[0].title});
+    else if (k === "projectField") { var was = {}, now = {id: a[0], name: project(a[0]).name}; was[a[1]] = a[1] === "photo" ? "(image)" : ""; now[a[1]] = a[1] === "photo" ? "(new image)" : a[2]; if (a[1] === "status") was.status = "another status"; logDemo("projects", "UPDATE", now, was); }
+    else if (k === "addFunding") logDemo("funding", "INSERT", {id: a[0].id, program: a[0].program, amount: a[0].amount});
+    else if (k === "removeFunding") logDemo("funding", "DELETE", {id: a[0], program: "Grant or subsidy"});
+    else if (k === "addRecord") logDemo("financial_records", "INSERT", {id: a[0].id, label: a[0].label});
+    else if (k === "recordStatus") logDemo("financial_records", "UPDATE", {id: a[0], label: (state.records.find(function (x) { return x.id === a[0]; }) || {}).label, status: a[1]}, {status: a[1] === "ok" ? "missing" : "ok"});
+    else if (k === "submitWeek") a[1].forEach(function (p) { logDemo("time_entries", "UPDATE", {id: a[0] + p, person_id: p, week_of: a[0], project_id: state.projects[0] && state.projects[0].id, submitted_at: "now"}, {submitted_at: null}); });
+    else if (k === "company") logDemo("organizations", "UPDATE", {id: "org", name: companyName(), profile: "saved"}, {profile: "earlier"});
+    else if (k === "yearEnd") logDemo("organizations", "UPDATE", {id: "ye", name: companyName(), fiscal_year_end: a[0]}, {fiscal_year_end: null});
+  }
   Object.keys(persist).forEach(function (k) {
     var fn = persist[k];
     persist[k] = function () {
       if (MODE === "live" && !termsOpen()) { toast("Not saved: accept the terms first.", true); return; }
+      if (MODE !== "live") { try { demoNote(k, arguments); } catch (e) {} }
       return fn.apply(null, arguments);
     };
   });
@@ -1866,6 +2072,7 @@
   }
 
   /* ---------- permissions: hide what this role cannot do ---------- */
+  var WRITE_UI = "form, [data-act='submit-week'], [data-act='add-record'], [data-act='undo-record'], [data-act='remove-grant'], [data-act='drawer'], [data-act='wizard'], [data-act='ib-file'], [data-act='ib-dismiss'], [data-q], #ev-suggest-row, [data-needs-write]";
   function applyPermissions() {
     if (canWrite()) {
       var thr = document.getElementById("threshold");
@@ -1873,10 +2080,12 @@
       if (TERMS && !TERMS.unlocked()) TERMS.lockUi(app);
       return;
     }
-    [].forEach.call(app.querySelectorAll("form, [data-act='submit-week'], [data-act='add-record'], #ev-suggest-row, [data-needs-write]"), function (el) { el.hidden = true; el.style.display = "none"; });
+    [].forEach.call(app.querySelectorAll(WRITE_UI), function (el) { el.hidden = true; el.style.display = "none"; });
     [].forEach.call(app.querySelectorAll("textarea, input[data-hours], #threshold"), function (el) { el.readOnly = true; el.disabled = true; });
     var h1 = app.querySelector("h1");
-    if (h1 && !app.querySelector(".readonly-note")) h1.insertAdjacentHTML("afterend", '<p class="badge readonly-note">View only: advisors can read everything but not change it.</p>');
+    if (h1 && !app.querySelector(".readonly-note")) h1.insertAdjacentHTML("afterend", planEnded() ?
+      '<p class="flash bad readonly-note">Your plan has ended, so nothing new can be added. You can still read and download every record. ' + (canManage() ? '<a href="#plans">Choose a plan</a> to carry on.' : "Ask your company admin to choose a plan.") + "</p>" :
+      '<p class="badge readonly-note">View only: advisors can read everything but not change it.</p>');
   }
 
   /* ---------- gate screens (sign-in, no company, loading) ---------- */
@@ -1927,19 +2136,30 @@
     }
   }
 
+  // The database sends at most 1,000 rows at a time, so long lists are read in pages.
+  async function allRows(make) {
+    var out = [], size = 1000;
+    for (var from = 0; ; from += size) {
+      var r = await make().range(from, from + size - 1);
+      if (r.error) return r;
+      out = out.concat(r.data || []);
+      if ((r.data || []).length < size) return {data: out, error: null};
+    }
+  }
   async function loadOrg(id) {
+    await flushSaves(); teamData = null; if (BINDER) BINDER.reset();
     var o = myOrgs.find(function (x) { return x.id === id; }) || myOrgs[0];
     orgId = o.id; ROLE = o.role; ORG_NAME = o.name; YEAR = String(o.tax_year);
     try { localStorage.setItem("sred-org", orgId); } catch (e) {}
     TODAY = localISO(new Date()); WEEK_OF = mondayOf(TODAY);
-    var since = addDays(WEEK_OF, -56);
+    var since = addDays(WEEK_OF, -7 * 80);
     var q = function (t, cols) { return sb.from(t).select(cols || "*").eq("org_id", orgId); };
     var res = await Promise.all([
       sb.from("organizations").select("gap_threshold_days").eq("id", orgId).maybeSingle(),
-      q("people").eq("active", true).order("name"),
+      q("people").order("name"),
       q("projects").order("created_at"),
-      q("evidence").order("recorded_at"),
-      q("time_entries").gte("week_of", since),
+      allRows(function () { return q("evidence").order("recorded_at").order("id"); }),
+      allRows(function () { return q("time_entries").gte("week_of", since).order("week_of").order("id"); }),
       q("financial_records").order("label"),
       q("funding").order("created_at")
     ]);
@@ -1947,11 +2167,12 @@
     if (bad) throw bad.error;
     // Billing is optional: the table only exists once supabase/billing.sql has run.
     try { var bl = await sb.from("billing").select("*").eq("org_id", orgId).maybeSingle(); billing = bl.error ? null : bl.data; } catch (e) { billing = null; }
-    var people = res[1].data, entries = res[4].data;
+    var people = res[1].data.filter(function (p) { return p.active !== false; }), entries = res[4].data;
     var fresh = {
       threshold: (res[0].data && res[0].data.gap_threshold_days) || 45,
       open: {}, filters: {project: "all", type: "all"},
-      people: people.map(function (p) { return {id: p.id, name: p.name, role: p.job_title || "", payroll: Number(p.payroll_hours_per_week)}; }),
+      people: people.map(function (p) { return {id: p.id, name: p.name, role: p.job_title || "", payroll: Number(p.payroll_hours_per_week), since: (p.created_at || "").slice(0, 10)}; }),
+      former: res[1].data.filter(function (p) { return p.active === false; }).map(function (p) { return {id: p.id, name: p.name, role: p.job_title || ""}; }),
       projects: res[2].data.map(function (p) { return {id: p.id, name: p.name, status: p.status, objective: p.objective, uncertainty: p.uncertainty, hypothesis: p.hypothesis, results: p.results, photo: p.photo || ""}; }),
       evidence: res[3].data.map(function (e) {
         var file = e.file_path ? e.file_path.split("/").pop() : "";
@@ -1961,7 +2182,7 @@
       records: res[5].data.map(function (r) { return {id: r.id, label: r.label, status: r.status, note: r.note}; }),
       funding: res[6].data.map(function (f) { return {id: f.id, program: f.program, amount: Number(f.amount), period: f.period}; }),
       flash: null, generated: false, copied: "",
-      yearEnd: null, sbd: true, checklist: {}, filed: {}
+      yearEnd: null, sbd: true, checklist: {}, filed: {}, weeks: {}, sub: {}, years: {}
     };
     // Year end and checklist are optional: they exist once supabase/deadlines.sql has run.
     try {
@@ -1974,6 +2195,7 @@
       if (!cl.error) (cl.data || []).forEach(function (r) {
         if (r.item === "filed") fresh.filed[r.year_end] = r.status;
         else if (!fresh.yearEnd || r.year_end === fresh.yearEnd) fresh.checklist[r.item] = r.status;
+        else { var yy = fresh.years[r.year_end] || (fresh.years[r.year_end] = {checklist: {}}); yy.checklist[r.item] = r.status; }
       });
     } catch (e) {}
     if (fresh.yearEnd) YEAR = fresh.yearEnd.slice(0, 4);
@@ -1982,23 +2204,21 @@
     var pk = await readPkg(orgId, fresh.pkgYear);
     fresh.pkgOk = pk.ok; fresh.pkg = pk.data || {};
     entryIds = {};
-    var weeks = pastWeeks(8);
     people.forEach(function (p) {
       fresh.hours[p.id] = {other: 0};
       fresh.projects.forEach(function (pr) { fresh.hours[p.id][pr.id] = 0; });
-      fresh.history[p.id] = weeks.map(function (w) {
-        return entries.some(function (e) { return e.person_id === p.id && e.week_of === w && e.submitted_at; }) ? 1 : 0;
-      });
     });
+    fresh.weeks[WEEK_OF] = fresh.hours; fresh.sub[WEEK_OF] = {};
     entries.forEach(function (e) {
-      if (e.week_of !== WEEK_OF || !fresh.hours[e.person_id]) return;
-      var k = e.project_id || "other";
-      fresh.hours[e.person_id][k] = Number(e.hours);
-      entryIds[e.person_id + "|" + k] = e.id;
-      if (e.submitted_at) fresh.weekSubmitted = true;
+      var k = e.project_id || "other", w = e.week_of;
+      var wk = fresh.weeks[w] || (fresh.weeks[w] = {}), sub = fresh.sub[w] || (fresh.sub[w] = {});
+      (wk[e.person_id] || (wk[e.person_id] = {}))[k] = Number(e.hours);
+      entryIds[w + "|" + e.person_id + "|" + k] = e.id;
+      if (e.submitted_at) { sub[e.person_id] = 1; if (w === WEEK_OF) fresh.weekSubmitted = true; }
     });
     if (fresh.projects[0]) fresh.open[fresh.projects[0].id] = true;
-    state = fresh;
+    state = fresh; syncHistory();
+    if (GUIDE) GUIDE.use(orgId);
     if (TERMS) await TERMS.load();
   }
 
@@ -2026,7 +2246,9 @@
 
   function setNav() {
     NAV.length = 0; ROUTES.length = 0;
-    BASE_NAV.forEach(function (n) { if (n[0] === "plans" && MODE === "live" && !canManage()) return; NAV.push(n); ROUTES.push(n[0]); });
+    if (MODE === "live" && !orgId) { NAV.push(["companies", "08", "Companies"]); ROUTES.push("companies"); return; }
+    BASE_NAV.forEach(function (n) { if (n[0] === "plans" && MODE === "live" && !canManage()) return;
+      if (n[0] === "history" && MODE === "live" && ROLE === "staff") return; NAV.push(n); ROUTES.push(n[0]); });
     if (MODE === "live" && canManage()) { NAV.push(["team", "07", "Team"]); ROUTES.push("team"); }
     if (MODE === "live" && ROLE === "kv") { NAV.push(["companies", "08", "Companies"]); ROUTES.push("companies"); }
   }
@@ -2050,14 +2272,18 @@
   async function afterSignIn(user) {
     await loadMe(user);
     if (!myOrgs.length) {
-      if (me.is_kv_admin) { ROLE = "kv"; ORG_NAME = "No companies yet"; setNav(); hideGate(); renderHeaderKvOnly(); location.hash = "companies"; route = "companies"; render(false); return; }
+      if (me.is_kv_admin) { ROLE = "kv"; ORG_NAME = "KV WebDesign"; state = blankState(); setNav(); hideGate(); renderHeaderKvOnly(); location.hash = "companies"; route = "companies"; render(false); return; }
       showGate(noCompanyHtml()); return;
     }
     var last = null; try { last = localStorage.getItem("sred-org"); } catch (e) {}
     await openOrg(myOrgs.some(function (o) { return o.id === last; }) ? last : myOrgs[0].id);
   }
+  function blankState() {
+    return {threshold: 45, open: {}, filters: {project: "all", type: "all"}, people: [], projects: [], evidence: [], hours: {}, weeks: {}, sub: {}, history: {}, years: {}, weekSubmitted: false,
+      records: [], funding: [], checklist: {}, filed: {}, company: {}, pkg: {}, pkgOk: false, yearEnd: null, sbd: true, flash: null, generated: false, copied: ""};
+  }
   function renderHeaderKvOnly() {
-    document.getElementById("sideOrg").innerHTML = '<p class="org-name">KV WebDesign</p><p class="org-sub">All client companies</p>';
+    document.getElementById("sideOrg").innerHTML = '<a class="org-card" href="#companies"><span class="org-logo" aria-hidden="true">KV</span><span class="org-txt"><span class="org-name">KV WebDesign</span><span class="org-sub">All client companies</span></span></a>';
     meta.innerHTML = userBlock(me.email, "KV admin");
   }
 
@@ -2101,7 +2327,7 @@
         '<form class="card form" id="f-invite" novalidate><h2>Invite someone</h2>' +
           '<div class="field"><label for="iv-email">Email</label><input id="iv-email" name="email" type="email" autocomplete="off" placeholder="name@company.ca"></div>' +
           '<div class="field"><label for="iv-role">Role</label><select id="iv-role" name="role">' + roleOptions("staff") + "</select>" +
-          '<p class="hint">Staff file records and hours. Company admins also run the team. Advisors can look but not change.</p></div>' +
+          '<p class="hint">Staff file records and hours. Company admins also run the team. Advisors can look but not change. To change someone’s role, invite them again with the new one.</p></div>' +
           '<div class="row"><button class="btn" type="submit">Send invite</button></div>' +
           '<p class="hint">Then send them the portal link yourself: ' + esc(location.origin + location.pathname) + "</p></form>" +
       "</div>" +
@@ -2205,11 +2431,12 @@
     setTimeout(function () { var f = el.querySelector(".wz-body input, .wz-body select"); if (f) f.focus(); }, 40);
   }
   function openOnboard() {
+    rememberFocus("ob");
     ob = {step: 0, d: {plan: "growth", status: "trialing", year_end: new Date().getFullYear() + "-12-31", province: "MB", advisor_invite: "no"}};
     if (MODE !== "live") { var c = company(); ob.d = Object.assign(ob.d, {legal_name: "Prairie Sensor Works Inc. (sample)", operating_name: "Prairie Sensor Works", business_number: "", ccpc: "yes", industry: "Electronics and hardware", contact_name: "", contact_email: ""}); }
     obRender();
   }
-  function closeOnboard() { var el = document.getElementById("onboard"); if (el) el.remove(); document.body.classList.remove("drawer-open"); ob = null; }
+  function closeOnboard() { var el = document.getElementById("onboard"); if (el) el.remove(); document.body.classList.remove("drawer-open"); ob = null; returnFocus("ob"); }
   var OB_REQ = [["legal_name", "business_number", "ccpc", "industry"], ["province", "contact_name", "contact_email"], ["status", "year_end"], ["admin_email"], []];
   function obCheck() {
     var bad = null;
@@ -2300,7 +2527,7 @@
     if (act === "reload") { location.reload(); return; }
     if (MODE !== "live" && act !== "signin-again" && act !== "signout") return;
     if (act === "signin-again") { showGate(signInHtml()); return; }
-    if (act === "signout") { await sb.auth.signOut(); try { localStorage.removeItem("sred-org"); } catch (x) {} location.href = location.pathname; return; }
+    if (act === "signout") { await flushSaves(); await sb.auth.signOut(); try { localStorage.removeItem("sred-org"); } catch (x) {} location.href = location.pathname; return; }
     if (act === "download") {
       var r = await sb.storage.from("evidence").createSignedUrl(t.getAttribute("data-path"), 120);
       if (check(r, "the download link")) window.open(r.data.signedUrl, "_blank", "noopener");
@@ -2335,40 +2562,18 @@
       var em = f.elements.email.value.trim().toLowerCase();
       if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) { toast("Enter a full email address.", true); return; }
       var Lt = GUIDE ? GUIDE.limits() : null, roleV = f.elements.role.value;
-      if (Lt && isFinite(Lt.people) && roleV !== "advisor" && teamData && (teamData.members.filter(function (m) { return m.role !== "advisor"; }).length + teamData.invites.filter(function (i) { return i.role !== "advisor"; }).length) >= Lt.people) {
+      if (Lt && isFinite(Lt.people) && roleV !== "advisor" && teamData && !teamData.members.some(function (m) { return ((m.profiles || {}).email || "").toLowerCase() === em; }) && (teamData.members.filter(function (m) { return m.role !== "advisor"; }).length + teamData.invites.filter(function (i) { return i.role !== "advisor"; }).length) >= Lt.people) {
         toast(Lt.label + " includes " + Lt.people + " people. Upgrade to add more.", true); return;
       }
-      var ri = await sb.from("invitations").insert({org_id: orgId, email: em, role: roleV, invited_by: me.id});
+      var ri = await sb.from("invitations").upsert({org_id: orgId, email: em, role: roleV, invited_by: me.id}, {onConflict: "org_id,email"});
       if (check(ri, "the invite")) toast("Invited " + em + ". Send them the portal link.");
       loadTeam(); return;
     }
     if (id === "f-person") {
       var nm = f.elements.name.value.trim(); if (!nm) { toast("Add the person's name.", true); return; }
-      var rp = await sb.from("people").insert({org_id: orgId, name: nm, job_title: f.elements.title.value.trim(), payroll_hours_per_week: Number(f.elements.hours.value) || 40});
+      var rp = await sb.from("people").insert({org_id: orgId, name: nm, job_title: f.elements.title.value.trim(), payroll_hours_per_week: Math.min(80, Math.max(0, f.elements.hours.value === "" ? 40 : Number(f.elements.hours.value) || 0))});
       if (check(rp, "the person")) { toast("Added " + nm + " to the timesheet."); teamData = null; await loadOrg(orgId); render(false); }
       return;
-    }
-    if (id === "f-company") {
-      var cn = f.elements.legal.value.trim(); if (!cn) { toast("Add the company's legal name.", true); return; }
-      var opn = f.elements.op.value.trim(), bn = f.elements.bn.value.replace(/\s+/g, "").toUpperCase(), ye = f.elements.ye.value;
-      var adm = f.elements.admin.value.trim().toLowerCase();
-      if (bn && !/^\d{9}(RC\d{4})?$/.test(bn)) { toast("Business number: 9 digits, optionally followed by RC and 4 digits.", true); return; }
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(ye)) { toast("Choose the tax year end.", true); return; }
-      if (adm && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(adm)) { toast("Enter the admin's full email address.", true); return; }
-      var newId = uuid();
-      var full = {id: newId, name: opn || cn, tax_year: Number(ye.slice(0, 4)), fiscal_year_end: ye, legal_name: cn, operating_name: opn || null,
-        business_number: bn || null, province: f.elements.prov.value, contact_name: f.elements.cname.value.trim() || null, contact_email: adm || null};
-      var rc = await sb.from("organizations").insert(full);
-      if (rc.error && /column/i.test(rc.error.message || "")) rc = await sb.from("organizations").insert({id: newId, name: opn || cn, tax_year: Number(ye.slice(0, 4))});
-      if (!check(rc, "the company")) return;
-      var plan = f.elements.plan.value, st = f.elements.status.value;
-      var rb = await sb.from("billing").upsert({org_id: newId, plan: plan, status: st, trial_ends_at: st === "trialing" ? new Date(Date.now() + 14 * 864e5).toISOString() : null}, {onConflict: "org_id"});
-      if (rb.error) toast("Company added, but the membership was not set: run supabase/company.sql, then set it again.", true);
-      await sb.from("financial_records").insert(DEFAULT_RECORDS.map(function (l) { return {org_id: newId, label: l, status: "missing"}; }));
-      if (adm) await sb.from("invitations").insert({org_id: newId, email: adm, role: "admin", invited_by: me.id});
-      toast("Added " + cn + ".");
-      await loadMe({id: me.id, email: me.email});
-      location.hash = "overview"; openOrg(newId); return;
     }
   });
 
@@ -2380,9 +2585,9 @@
     state.projects.forEach(function (p) { out.push({kind: "Project", label: p.name, icon: "flask", go: "project/" + p.id}); });
     [["Add a record", "evidence", "plus"], ["Write meeting minutes", "evidence", "clipboard-text", "minutes"], ["Log an experiment", "evidence", "test-tube", "experiment"], ["Record a technical decision", "evidence", "lightbulb", "decision"], ["Email inbox: CC address", "inbox", "envelope"], ["Log this week’s hours", "time", "clock"], ["Log a grant or subsidy", "funding", "receipt"],
      ["Check a project’s eligibility", "eligibility", "list-checks"], ["Credit illustration", "claimable", "calculator"],
-     ["Change the year end", "deadlines", "calendar-blank"], ["Help and training", "", "question"], ["Guided setup", "", "rocket-launch"], ["Terms acceptance", "accept", "seal-check"], ["Copy the request list", "strength", "gauge"], ["Prepare the claim package", "package", "seal-check"], ["Add equipment", "equipment", "test-tube"], ["Ask CRA for pre-claim approval", "approval", "shield-check"], ["Export the binder", "export", "books"]
+     ["Change the year end", "deadlines", "calendar-blank"], ["Help and training", "", "question"], ["Guided setup", "", "rocket-launch"], ["Terms acceptance", "accept", "seal-check"], ["Copy the request list", "strength", "gauge"], ["Prepare the claim package", "package", "seal-check"], ["Add equipment", "equipment", "test-tube"], ["Ask CRA for pre-claim approval", "approval", "shield-check"], ["Download the binder", "export", "books"], ["Download all records", "company", "books"]
     ].forEach(function (a) { out.push({kind: "Action", label: a[0], icon: a[2], go: a[1], tpl: a[3]}); });
-    state.evidence.slice(-40).reverse().forEach(function (e) { out.push({kind: "Record", label: e.title, sub: e.date, icon: "files", go: "evidence"}); });
+    state.evidence.slice().reverse().forEach(function (e) { out.push({kind: "Record", label: e.title, sub: e.date, icon: "files", go: "evidence", rec: e.id}); });
     return out;
   }
   function cmdRender() {
@@ -2410,6 +2615,7 @@
     cmdClose();
     if (it.label === "Help and training" && HELP) { HELP.open(); return; }
     if (it.label === "Guided setup") { openWizard(); return; }
+    if (it.rec) { if (route !== "evidence") location.hash = "evidence"; setTimeout(function () { openRecord(it.rec); }, 60); return; }
     if (it.tpl) {
       var openTpl = function () { var b = app.querySelector('[data-act="drawer"][data-target="dr-evidence"]'); if (!b) return; openDrawer("dr-evidence", b); if (CAPTURE) CAPTURE.setTpl(document.getElementById("f-evidence"), it.tpl); };
       if (route === "evidence") openTpl(); else { location.hash = "evidence"; setTimeout(openTpl, 450); }
@@ -2485,6 +2691,32 @@
     if (e.key === "Escape" && document.querySelector(".drawer:not([hidden])")) { e.preventDefault(); closeDrawer(); }
   });
 
+  // While a panel or box is open, Tab stays inside it. When it closes, focus returns to what opened it.
+  function topDialog() {
+    var all = [].filter.call(document.querySelectorAll('[role="dialog"][aria-modal="true"]'), function (d) { return d.getClientRects().length; });
+    return all[all.length - 1] || null;
+  }
+  document.addEventListener("keydown", function (e) {
+    if (e.key !== "Tab") return;
+    var d = topDialog(); if (!d) return;
+    var f = [].filter.call(d.querySelectorAll('a[href],button,input,select,textarea,summary,iframe,[tabindex]:not([tabindex="-1"])'), function (x) { return !x.disabled && x.getClientRects().length; });
+    if (!f.length) { e.preventDefault(); return; }
+    var a = document.activeElement, first = f[0], last = f[f.length - 1];
+    if (!d.contains(a)) { e.preventDefault(); first.focus(); }
+    else if (e.shiftKey && a === first) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && a === last) { e.preventDefault(); first.focus(); }
+  });
+  var opener = {};
+  function rememberFocus(k) {
+    var a = document.activeElement, fk = a && a.getAttribute && (a.getAttribute("data-fk") ? '[data-fk="' + a.getAttribute("data-fk") + '"]' : a.getAttribute("data-id") ? '[data-act="' + a.getAttribute("data-act") + '"][data-id="' + a.getAttribute("data-id") + '"]' : "");
+    opener[k] = {el: a, sel: fk};
+  }
+  function returnFocus(k) {
+    var o = opener[k]; delete opener[k]; if (!o) return;
+    var el = o.el && document.contains(o.el) && o.el !== document.body ? o.el : o.sel ? document.querySelector(o.sel) : null;
+    if (el) el.focus();
+  }
+
   /* ---------- record viewer with photo and PDF preview ---------- */
   var localFiles = {};   // files added in this session: record id -> {url, type, name, size}
   var IMG_EXT = /\.(png|jpe?g|gif|webp|bmp|svg)$/i, PDF_EXT = /\.pdf$/i;
@@ -2500,7 +2732,7 @@
     if (kind === "pdf") return '<div class="pv pv-pdf"><iframe src="' + esc(url) + '#view=FitH" title="' + esc(name) + '"></iframe></div>';
     return '<div class="pv pv-none">' + icon("file-text") + "<p><b>" + esc(name) + "</b><br>This file type can’t be previewed here. Download it to open it.</p></div>";
   }
-  function closeRecord() { var d = document.getElementById("recDrawer"); if (d) { d.remove(); document.body.classList.remove("drawer-open"); } }
+  function closeRecord() { var d = document.getElementById("recDrawer"); if (d) { d.remove(); document.body.classList.remove("drawer-open"); returnFocus("rec"); } }
   function notesHtml(t) {
     return String(t).split(/\n\s*\n/).map(function (blk) {
       var lines = blk.split("\n"), head = lines.length > 1 ? lines.shift() : "";
@@ -2509,7 +2741,7 @@
   }
   function openRecord(id) {
     var e = state.evidence.find(function (x) { return x.id === id; }); if (!e) return;
-    closeRecord();
+    closeRecord(); rememberFocus("rec");
     var lf = localFiles[id], kind = fileKind(e.file, lf && lf.type);
     var meta = [["Filed", longDate(e.date)], ["Type", e.type], ["Project", project(e.project).name], ["Person", person(e.person).name], ["Source", e.source]]
       .map(function (m) { return "<dt>" + m[0] + "</dt><dd>" + esc(m[1] || "") + "</dd>"; }).join("");
@@ -2642,20 +2874,21 @@
     document.body.classList.add("drawer-open");
     setTimeout(function () { var f = el.querySelector(".wz-body input, .wz-body textarea") || el.querySelector("[data-act='wz-next']"); if (f) f.focus(); }, 40);
   }
-  function openWizard() { if (!termsOpen()) { TERMS.prompt(); return; } wiz = {step: 0, ye: state.yearEnd || yearEnd(), name: "", goal: "", pid: null}; wizRender(); }
+  function openWizard() { if (!termsOpen()) { TERMS.prompt(); return; } if (!canManage() || !canWrite()) { toast("Only a company admin can run the guided setup.", true); return; } rememberFocus("wiz"); wiz = {step: 0, ye: state.yearEnd || yearEnd(), name: "", goal: "", pid: null}; wizRender(); }
   function closeWizard(done) {
     var el = document.getElementById("wizard"); if (el) el.remove();
     document.body.classList.remove("drawer-open");
     try { localStorage.setItem(wizKey(), "done"); } catch (e) {}
     wiz = null;
     if (done) render();
+    returnFocus("wiz");
   }
   function wizNext() {
     var s = wiz.step;
     if (s === 1) {
       var v = (document.getElementById("wz-ye") || {}).value;
       if (!/^\d{4}-\d{2}-\d{2}$/.test(v || "")) { toast("Choose the last day of your tax year.", true); return; }
-      wiz.ye = v; state.yearEnd = v; YEAR = v.slice(0, 4); persist.yearEnd(v, state.sbd !== false);
+      wiz.ye = v; changeYear(v, state.sbd !== false);
     }
     if (s === 2) {
       wiz.name = (document.getElementById("wz-name") || {}).value.trim(); wiz.goal = (document.getElementById("wz-goal") || {}).value.trim();
@@ -2738,7 +2971,8 @@
     }
     MODE = "live";
     meta.innerHTML = ""; banner.hidden = true;
-    sb = window.supabase.createClient(CFG.supabaseUrl, CFG.supabaseKey, {auth: {flowType: "pkce", detectSessionInUrl: true, persistSession: true}});
+    sb = window.supabase.createClient(CFG.supabaseUrl, CFG.supabaseKey, {auth: {flowType: "pkce", detectSessionInUrl: true, persistSession: true},
+      global: {fetch: function (u, o) { return fetch(u, leaving && o && typeof o.body === "string" && o.body.length < 60000 ? Object.assign({}, o, {keepalive: true}) : o); }}});
     showGate('<section class="gate-card"><p class="lead" role="status">Checking your sign-in...</p></section>');
     var s = await sb.auth.getSession();
     if (/[?&]code=/.test(location.search)) history.replaceState(null, "", location.pathname + location.hash);

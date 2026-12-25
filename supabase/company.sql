@@ -29,6 +29,11 @@ create policy billing_kv_insert on public.billing for insert with check (public.
 drop policy if exists billing_kv_update on public.billing;
 create policy billing_kv_update on public.billing for update using (public.is_kv_admin()) with check (public.is_kv_admin());
 
+-- Everyone in a company can see which plan it is on, so the portal shows staff and advisors the
+-- right pages. Only company admins see the Membership page, and nobody can change the plan here.
+drop policy if exists billing_read on public.billing;
+create policy billing_read on public.billing for select using (public.can_read(org_id));
+
 -- ---------- what each membership includes ----------
 -- Keep these numbers in step with LIMITS in assets/guide.js.
 create or replace function public.plan_of(o uuid) returns text
@@ -77,8 +82,11 @@ begin
   if new.role = 'advisor' or public.is_kv_admin() then return new; end if;
   lim := public.plan_limit(new.org_id, 'people');
   if lim is null then return new; end if;
-  select (select count(*) from public.memberships where org_id = new.org_id and role <> 'advisor')
-       + (select count(*) from public.invitations where org_id = new.org_id and role <> 'advisor' and accepted_at is null)
+  -- The person being invited is left out, so changing someone's role never counts them twice.
+  select (select count(*) from public.memberships m join public.profiles p on p.id = m.user_id
+            where m.org_id = new.org_id and m.role <> 'advisor' and lower(p.email) <> lower(new.email))
+       + (select count(*) from public.invitations i
+            where i.org_id = new.org_id and i.role <> 'advisor' and i.accepted_at is null and lower(i.email) <> lower(new.email))
     into n;
   if n >= lim then
     raise exception 'Your plan includes % people. Upgrade to add more.', lim using errcode = 'P0001';
@@ -86,8 +94,10 @@ begin
   return new;
 end $$;
 
+-- Triggers run in name order. This one has to run before invitations_apply, which adds the member.
 drop trigger if exists invitations_plan_limit on public.invitations;
-create trigger invitations_plan_limit before insert on public.invitations
+drop trigger if exists invitations_a_plan_limit on public.invitations;
+create trigger invitations_a_plan_limit before insert or update of role on public.invitations
   for each row execute function public.enforce_people_limit();
 
 -- ---------- evidence locker size ----------

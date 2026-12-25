@@ -109,10 +109,10 @@
       {id: "time", t: "Fill in timesheets", min: 4,
         why: "Wages are usually the largest SR&ED cost, and CRA expects to see who worked on what. Weekly timesheets tie each person’s pay to the projects they worked on.",
         steps: [
-          ["Every Monday, open Timesheets", "Each person splits last week’s hours by project, plus non-R&D work such as production, sales or support.", "time", "Open Timesheets"],
+          ["Every Monday, open Timesheets", "Choose last week at the top. Each person splits their hours by project, plus non-R&D work such as production, sales or support.", "time", "Open Timesheets"],
           ["Check the payroll match", "The total for each person is compared with the hours payroll paid. A difference of more than an hour is flagged."],
           ["Select Submit week", "Changes made after submitting are kept as changes on the record."],
-          ["Watch the 8-week strip", "It shows missed weeks. The target is at least 80% of weekly entries done."]
+          ["Watch the 8-week strip", "It shows missed weeks. Choose a missed week at the top to fill it in. The target is at least 80% of weekly entries done."]
         ],
         tips: ["Log non-R&D time honestly. Showing the split is what makes the R&D share believable.", "Two minutes each Monday is much easier than rebuilding a year from memory."],
         avoid: ["Putting 100% of everyone’s time on R&D by default.", "Leaving payroll mismatches open. They are one of the first things a financial reviewer checks."],
@@ -153,10 +153,10 @@
         check: ["Who is legally responsible for the claim if your accountant represents you in a review?", "Your company. A representative can attend and speak for you, but the claimant stays responsible."]},
 
       {id: "export", t: "Export the binder and work with your advisor", min: 3,
-        why: "The binder puts everything in the order a reviewer reads it: cover and index, projects, people and time, evidence, cost records and other funding. Anything missing is listed on the cover, not hidden.",
+        why: "The binder puts everything in the order a reviewer reads it: cover and index, projects, people and time, records, cost records, grants, equipment and the claim package worksheet. Anything missing is listed on the cover, not hidden.",
         steps: [
           ["Open the binder", "Each section shows its status. Clear your to-do list first if you can.", "export", "Open the binder"],
-          ["Build the binder", "Build it at each quarter end and at year end, and share it with your accountant or SR&ED advisor."],
+          ["Download the binder", "You get one folder: the binder ready to print, the same records as spreadsheets, and your files sorted by project. Do it at each quarter end and at year end, and share it with your accountant or SR&ED advisor."],
           ["Let your advisor prepare the claim", "They use the binder and your CRA answers to prepare the claim. The credit illustration on What you can claim is arithmetic only; the real figures come from them.", "claimable", "Open What you can claim"]
         ],
         tips: ["Book a short check-in with your advisor each quarter, binder in hand."],

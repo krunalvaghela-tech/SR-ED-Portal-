@@ -8,9 +8,14 @@
 
   window.SRED_GUIDE = function (h) {
     var esc = h.esc, icon = h.icon, money = h.money;
-    var KEY = "sred-guide";
-    var gs = {elig: {flags: []}, est: null, bill: "year"};
-    try { var saved = JSON.parse(localStorage.getItem(KEY) || "null"); if (saved) gs = Object.assign(gs, saved); } catch (e) {}
+    // Answers and numbers typed here stay on this device, separately for each company.
+    var KEY = "sred-guide", gs;
+    function use(org) {
+      KEY = "sred-guide" + (org ? "-" + org : "");
+      gs = {elig: {flags: []}, est: null, bill: "year"};
+      try { var saved = JSON.parse(localStorage.getItem(KEY) || "null"); if (saved) gs = Object.assign(gs, saved); } catch (e) {}
+    }
+    use("");
     function save() { try { localStorage.setItem(KEY, JSON.stringify(gs)); } catch (e) {} }
     function days(a, b) { return Math.round((Date.parse(b) - Date.parse(a)) / 86400000); }
 
@@ -75,7 +80,7 @@
        ex: "$25,000 paid to an RRC centre for climatic chamber testing adds $20,000.",
        go: "funding", goT: "Open Costs and grants"},
       {n: "06", t: "Leases and capital equipment", rule: "Used 90% or more for SR&ED", isNew: true,
-       what: "New equipment acquired after December 15, 2024 and used 90% or more for SR&ED. Equipment used more than half the time, but under 90%, earns a smaller shared-use credit over two years. Land, buildings and leasehold interests are out, and used equipment earns no credit.",
+       what: "New equipment acquired after December 15, 2024 and used 90% or more for SR&ED. Equipment used more than half the time, but under 90%, earns a smaller shared-use credit, spread over two later tax years. Land, buildings and leasehold interests are out, and used equipment earns no credit.",
        ex: "A climatic test chamber bought new in 2026 and used only for the battery project.",
        go: "equipment", goT: "Open the equipment register"}
     ];
@@ -84,8 +89,8 @@
        pts: ["Based mostly on new capital asset purchases, effective March 28, 2023. One of five clean economy ITCs now in law.",
              "Covers renewable energy projects (solar, wind) and Class 56 equipment: non-road, self-propelled electric or hydrogen vehicles.",
              "Class 56 examples: electric personnel carriers and side-by-sides, electric utility vehicles, electric forklifts, boom, scissor and mast lifts, drones and remotely operated vehicles, autonomous robots, autonomous underwater vehicles.",
-             "File within 18 months of your year end."],
-       due: CLEAN_TECH_DUE, dueT: "Key retroactive filing date"},
+             "Claim it with your T2 return. The last day is 12 months after that return is due, or December 31, 2026 if that is later."],
+       due: CLEAN_TECH_DUE, dueT: "Last day for earlier tax years"},
       {t: "RTRI: liquidity assistance", kind: "Grant, PrairiesCan", big: "Up to $2M", sub: "non-repayable, up to 50% of costs",
        pts: ["Short-term help for businesses under tariff-related financial pressure, to keep Canadian operations and jobs.",
              "Funding period of up to 12 months, ending no later than March 31, 2028."]},
@@ -145,7 +150,7 @@
       {d: "Apr 2026", t: "Ask CRA before you start.", b: "Pre-claim approval lets companies with under $25 million in gross income ask whether a planned project qualifies. CRA answers in 8 weeks, and a pre-approved claim that is reviewed is processed in 90 days instead of 180."},
       {d: "Mar 2026", t: "The $6 million limit is law.", b: "CCPCs get the 35% credit on up to $6 million a year, for tax years beginning after December 15, 2024. The limit phases out between $15 and $75 million of taxable capital, or of average gross revenue if you choose that method. Eligible Canadian public corporations can qualify too."},
       {d: "Mar 2026", t: "Equipment is back in the claim.", b: "New equipment acquired after December 15, 2024 and used 90% or more for SR&ED counts again. The credit on it is 40% refundable, not 100%."},
-      {d: "In law now", t: "Clean Technology ITC, up to 30%.", b: "A fully refundable credit for clean tech capital, including Class 56 electric and hydrogen equipment. The key retroactive filing date is December 31, 2026."},
+      {d: "In law now", t: "Clean Technology ITC, up to 30%.", b: "A fully refundable credit for clean tech capital, including Class 56 electric and hydrogen equipment. For earlier tax years, the last day to claim is December 31, 2026."},
       {d: "Workshop", t: "Grants and SR&ED can stack.", b: "One project can have grant funding and an SR&ED claim. The grant comes off the costs you claim, so record every dollar."}
     ];
 
@@ -230,7 +235,9 @@
       return PROVINCES.some(function (x) { return x[0] === p; }) ? p : "MB";
     }
     function estDefaults() {
-      return {labour: 420000, materials: 38000, overheadMode: "proxy", overhead: 0, contracts: 60000, third: 25000, capital: 0,
+      var own = h.mode === "live";      // a real company starts from zero, never from sample numbers
+      return own ? {labour: 0, materials: 0, overheadMode: "proxy", overhead: 0, contracts: 0, third: 0, capital: 0, grants: h.fundingTotal(), prov: provCode((h.company() || {}).province),
+              ccpc: (h.company() || {}).ccpc === false || gs.elig.ccpc === "no" ? "no" : "yes"} : {labour: 420000, materials: 38000, overheadMode: "proxy", overhead: 0, contracts: 60000, third: 25000, capital: 0,
               grants: h.fundingTotal(), prov: provCode((h.company() || {}).province),
               ccpc: (h.company() || {}).ccpc === false || gs.elig.ccpc === "no" ? "no" : "yes"};
     }
@@ -310,7 +317,7 @@
             num("est-grants", "Grants and subsidies for this work", s.grants, "Pre-filled from Costs and grants.") +
             '<div class="field"><label for="est-prov">Province</label><select id="est-prov" data-g="est" data-k="prov" data-fk="est-prov">' + provOpts + "</select></div>" +
             '<div class="field"><label for="est-ccpc">Company type</label><select id="est-ccpc" data-g="est" data-k="ccpc" data-fk="est-ccpc"><option value="yes"' + (s.ccpc === "yes" ? " selected" : "") + '>CCPC (35% on first $6M)</option><option value="no"' + (s.ccpc === "no" ? " selected" : "") + ">Other corporation (15%)</option></select></div>" +
-          '</div><div class="row"><button class="btn alt small" type="button" data-g="est-reset" data-fk="g-est-reset">Reset to sample numbers</button></div></div>' +
+          '</div><div class="row"><button class="btn alt small" type="button" data-g="est-reset" data-fk="g-est-reset">' + (h.mode === "live" ? "Clear the numbers" : "Reset to sample numbers") + '</button></div></div>' +
           '<div id="est-out">' + estOut(s) + "</div>" +
         "</div></section>") +
         '<div class="card stack-sm"><h2>Rates across Canada</h2><div class="table-wrap"><table><thead><tr><th>Where</th><th>Credit rate</th><th>Refundable?</th></tr></thead><tbody>' +
@@ -327,10 +334,10 @@
     /* ---------- what each membership includes (one place, used by every page) ---------- */
     var INF = Infinity;
     var LIMITS = {
-      starter: {label: "Starter", people: 5,   projects: 3,   storageGB: 5,   estimator: false, export: false, funding: false, training: false, companies: 1},
-      growth:  {label: "Growth",  people: 25,  projects: INF, storageGB: 50,  estimator: true,  export: true,  funding: true,  training: true,  companies: 1},
-      scale:   {label: "Scale",   people: INF, projects: INF, storageGB: 1024, estimator: true,  export: true,  funding: true,  training: true,  companies: 3},
-      partner: {label: "Partner", people: INF, projects: INF, storageGB: 1024, estimator: true,  export: true,  funding: true,  training: true,  companies: INF}
+      starter: {label: "Starter", people: 5,   projects: 3,   storageGB: 5,   estimator: false, export: false, funding: false, training: false, companies: 1, audit: false},
+      growth:  {label: "Growth",  people: 25,  projects: INF, storageGB: 50,  estimator: true,  export: true,  funding: true,  training: true,  companies: 1, audit: false},
+      scale:   {label: "Scale",   people: INF, projects: INF, storageGB: 1024, estimator: true,  export: true,  funding: true,  training: true,  companies: 3, audit: true},
+      partner: {label: "Partner", people: INF, projects: INF, storageGB: 1024, estimator: true,  export: true,  funding: true,  training: true,  companies: INF, audit: true}
     };
     function planId() {
       if (h.mode === "live" && h.role === "kv") return "partner";
@@ -340,11 +347,26 @@
       if (st.status === "trialing" && st.trialLeft === 0) return "starter";
       return LIMITS[st.plan] ? st.plan : "growth";
     }
+    // The plan or trial is over: records stay readable and downloadable, and nothing new is added.
+    function ended() {
+      var st = planState();
+      return h.mode === "live" && !!st.plan && (["canceled", "unpaid", "incomplete_expired", "paused"].indexOf(st.status) >= 0 || (st.status === "trialing" && st.trialLeft === 0));
+    }
     function limits() { return LIMITS[planId()]; }
-    function allows(f) { return !!limits()[f]; }
-    function upsell(title, text) {
+    // What the company itself is on. KV sees the client's plan here, not its own full access.
+    function planName() {
+      if (ended()) return "Plan ended";
+      var p = h.mode === "live" && h.billing && LIMITS[h.billing.plan] ? h.billing.plan : planId();
+      return LIMITS[p].label + " plan";
+    }
+    function allows(f) { return !!limits()[f] || (f === "export" && ended()); }   // the binder stays downloadable after a plan ends
+    // Only a company admin can open Membership, so everyone else is told who to ask.
+    function planBtn(label, attrs) {
+      return h.mode === "live" && !h.canManage ? '<p class="hint">Ask your company admin to change the plan.</p>' : '<a class="btn" href="#plans"' + (attrs || "") + ">" + (label || "See Growth and Scale") + "</a>";
+    }
+    function upsell(title, text, cta) {
       return '<div class="card lock-card stack-sm"><div class="row between"><h2>' + title + "</h2>" + icon("lock-simple", "lock-big") + "</div>" +
-        "<p>" + text + '</p><div class="row"><a class="btn" href="#plans">See Growth and Scale</a></div></div>';
+        "<p>" + text + '</p><div class="row">' + planBtn(cta) + "</div></div>";
     }
     function fundingAccess() { return allows("funding"); }
     function loadGuides() {
@@ -390,9 +412,9 @@
         head("Other funding", "Other funding",
           "Find out which programs your company qualifies for, what to prepare, and how to apply, step by step. This is part of the Growth and Scale plans.") +
         '<div class="card lock-card stack-sm"><div class="row between"><h2>What you get</h2>' + icon("lock-simple", "lock-big") + "</div>" +
-          '<ul class="ticks">' + ["Eligibility checklists for each program", "Documents to prepare, program by program", "Step-by-step application guides with contacts", "Deadline alerts, such as the Clean Technology ITC retroactive date", "How each grant affects your SR&ED claim"].map(function (x) { return "<li>" + icon("check-circle") + "<span>" + x + "</span></li>"; }).join("") + "</ul>" +
+          '<ul class="ticks">' + ["Eligibility checklists for each program", "Documents to prepare, program by program", "Step-by-step application guides with contacts", "Deadline alerts, such as the last day to claim the Clean Technology ITC", "How each grant affects your SR&ED claim"].map(function (x) { return "<li>" + icon("check-circle") + "<span>" + x + "</span></li>"; }).join("") + "</ul>" +
           '<ul class="locks">' + GUIDE_TITLES.map(lockedCard).join("") + "</ul>" +
-          '<div class="row"><a class="btn" href="#plans">See Growth and Scale</a></div></div>' +
+          '<div class="row">' + planBtn() + "</div></div>" +
         "</section>";
     }
 
@@ -415,7 +437,7 @@
         head("Other funding", "Other funding",
           "Grants, tax credits and loans that can work alongside SR&amp;ED. Most reduce what you claim, so log every one under Costs and grants.") +
         '<section class="area stack-sm"><h2>Four kinds of funding</h2><ul class="types">' + types + "</ul></section>" +
-        (left >= 0 && left <= 120 ? '<div class="flash">Clean Technology ITC: the key retroactive filing date is ' + h.longDate(CLEAN_TECH_DUE) + ", " + left + " days from today. If you bought electric or hydrogen equipment since March 28, 2023, ask your advisor this week.</div>" : "") +
+        (left >= 0 && left <= 120 ? '<div class="flash">Clean Technology ITC: the last day to claim for earlier tax years is ' + h.longDate(CLEAN_TECH_DUE) + ", " + left + " days from today. If you bought electric or hydrogen equipment since March 28, 2023, ask your advisor this week.</div>" : "") +
         '<div class="progs">' + cards + "</div>" +
         guidesSection() +
         '<div class="card stack-sm"><h2>Stacking, in plain words</h2><ul class="plain">' +
@@ -458,7 +480,7 @@
           "<p>The Income Tax Act (subsection 248(1)) defines it as a systematic investigation or search, in a field of science or technology, by experiment or analysis. It covers three kinds of work:</p>" +
           '<div class="trio"><div><b>Basic research</b><p class="small muted">Advancing scientific knowledge with no specific practical use in view.</p></div><div><b>Applied research</b><p class="small muted">Advancing scientific knowledge with a specific practical use in view.</p></div><div><b>Experimental development</b><p class="small muted">Achieving a technological advancement to create new, or improve existing, materials, devices, products or processes, including small improvements.</p></div></div>' +
           "<p>Support work also counts when it is needed for, and directly supports, that work in Canada: engineering, design, operations research, mathematical analysis, computer programming, data collection, testing and psychological research.</p>" +
-          "<p><b>How it is calculated.</b> Investment tax credits, plus an immediate deduction of eligible spending. CCPCs get up to 35% federally; large and non-CCPC corporations get 15%. Most provinces add their own credit. In Manitoba it is 15%, half of it refundable.</p><p><b>How long CRA takes.</b> Refundable claims accepted as filed are processed in 60 days. If CRA reviews the claim, it is 90 days when every project was pre-approved and 180 days otherwise. First-time claimants, and companies with no claim in three years, also meet CRA’s First-Time Claimant Advisory Service.</p>") +
+          "<p><b>How it is calculated.</b> Investment tax credits, plus an immediate deduction of eligible spending. CCPCs get up to 35% federally; large and non-CCPC corporations get 15%. Most provinces add their own credit. In Manitoba it is 15%, half of it refundable.</p><p><b>How long CRA takes.</b> Claims accepted as filed are processed in 60 days. If CRA reviews a refundable claim, it is 90 days when every project was pre-approved and 180 days otherwise. First-time claimants, and companies with no claim in three years, also meet CRA’s First-Time Claimant Advisory Service.</p>") +
         sec("g-tests", "The five tests", '<ol class="qs">' + tests + '</ol><p><a class="btn alt small" href="#eligibility">Run the eligibility check</a></p>') +
         sec("g-method", "The method",
           "<p>The work must be done by qualified people and follow a systematic investigation. In practice it is a loop:</p>" +
@@ -477,18 +499,18 @@
         sec("g-dates", "Deadlines",
           '<div class="trio"><div><b class="num big2">6 months</b><p class="small muted">Ideal: file with your corporate tax return, within 6 months of year end.</p></div>' +
           '<div><b class="num big2">18 months</b><p class="small muted">Final: the claim must reach CRA within 18 months of the tax year end. There is no extension.</p></div>' +
-          '<div><b class="num big2">' + h.longDate(CLEAN_TECH_DUE) + '</b><p class="small muted">Key retroactive filing date for the Clean Technology ITC.</p></div></div>') +
+          '<div><b class="num big2">' + h.longDate(CLEAN_TECH_DUE) + '</b><p class="small muted">Last day to claim the Clean Technology ITC for earlier tax years.</p></div></div>') +
         NOTE + "</section>";
     }
 
     /* ---------- membership ---------- */
     var PLANS = [
       {id: "starter", t: "Starter", m: 79, y: 790, who: "A small team with its first SR&ED project.",
-       f: ["1 company, up to 5 people", "3 active projects", "5 GB of storage", "Timesheets and reminders", "Eligibility check, SR&ED guide and help answers"], no: ["Claim package, credit illustration and binder export", "Other funding programs and application guides", "Live training and onboarding"]},
+       f: ["1 company, up to 5 people", "3 active projects", "5 GB of storage", "Timesheets and reminders", "Download all your records at any time", "Eligibility check, SR&ED guide and help answers"], no: ["Claim package, credit illustration and binder download", "Other funding programs and application guides", "Live training and onboarding"]},
       {id: "growth", t: "Growth", m: 199, y: 1990, best: true, who: "Companies claiming every year.",
-       f: ["Up to 25 people", "Unlimited projects", "50 GB of storage", "Other funding: eligibility and how to apply", "Onboarding session and monthly SR&ED training", "Claim package for your advisor (Form T661 layout)", "Credit illustration and binder export", "1 free advisor seat (view only)", "Email support"]},
+       f: ["Up to 25 people", "Unlimited projects", "50 GB of storage", "Other funding: eligibility and how to apply", "Onboarding session and monthly SR&ED training", "Claim package for your advisor (Form T661 layout)", "Credit illustration and binder download", "1 free advisor seat (view only)", "Email support"]},
       {id: "scale", t: "Scale", m: 449, y: 4490, who: "Larger R&D teams and groups of companies.",
-       f: ["Unlimited people", "Up to 3 related companies", "1 TB of storage", "Other funding: eligibility and how to apply", "Team training, claim walkthrough and funding coaching", "Audit log export", "Priority support"]}
+       f: ["Unlimited people", "Up to 3 related companies", "1 TB of storage", "Other funding: eligibility and how to apply", "Team training, claim walkthrough and funding coaching", "Change history download", "Priority support"]}
     ];
     var STATUS = {trialing: "free trial", active: "active", past_due: "payment overdue", unpaid: "unpaid", canceled: "cancelled",
                   incomplete: "payment not finished", incomplete_expired: "payment not finished", paused: "paused"};
@@ -508,7 +530,7 @@
     }
     /* What every member can count on. Each point is something the portal actually does today. */
     var PROMISES = [
-      ["lock-simple", "Records no one can quietly change", "Every record is dated by the server the moment it is filed, then locked. A correction is a new record, and every change to company data is kept in an audit log."],
+      ["lock-simple", "Records no one can quietly change", "Every record is dated by the server the moment it is filed, then locked. A correction is a new record, and every change to company data is kept in the change history."],
       ["download-simple", "Your records stay yours", "Your data belongs to your company. If you cancel, you can still sign in and download your records for 12 months."],
       ["users", "Only the people you invite", "Each company is completely separate. Your admin decides who gets in, and advisors can read everything but change nothing."],
       ["shield-check", "Protected in transit and at rest", "Connections are encrypted, stored files are encrypted, and evidence files are private to your company."],
@@ -554,7 +576,8 @@
       else {
         var name = (PLANS.find(function (p) { return p.id === st.plan; }) || {t: st.plan}).t;
         nowT = "<b>" + esc(name) + "</b>, " + esc(STATUS[st.status] || st.status) + (st.status === "trialing" && st.trialLeft != null ? ": " + st.trialLeft + (st.trialLeft === 1 ? " day" : " days") + " left" : "");
-        nowSub = st.sample ? "Sample account. Nothing is charged." :
+        if (ended()) nowT = "<b>" + esc(name) + "</b>, " + (st.status === "trialing" ? "free trial ended" : esc(STATUS[st.status] || st.status));
+        nowSub = st.sample ? "Sample account. Nothing is charged." : ended() && st.status !== "unpaid" ? "Your records are safe and you can still download them. Choose a plan to add new ones." :
           st.status === "trialing" ? "Choose a plan before the trial ends. You won’t be charged until you do." :
           st.status === "past_due" || st.status === "unpaid" ? "Your last payment did not go through. Update your card in Manage billing." :
           st.end ? (st.cancelling ? "Ends on " : "Renews on ") + h.longDate(st.end.slice(0, 10)) + (st.period ? ", billed " + (st.period === "year" ? "yearly" : "monthly") : "") + "." : "";
@@ -577,11 +600,12 @@
         promisesHtml() +
         '<p class="hint plans-terms">Plans pay for the records portal and its support. They don’t buy a credit, a refund or any review outcome. Every plan, including the free trial, starts with your company accepting the <a href="#terms">terms of use</a>. Records unlock once it does.</p>' +
         '<div class="card stack-sm"><div class="row between"><h2>For accountants and SR&amp;ED advisors</h2><span class="stamp">$49 per client company / month</span></div>' +
-          "<p>Manage every client’s binder from one sign-in, with read-only access to records, the audit log and binder exports. Volume pricing from 20 clients. Contact KV WebDesign to set it up.</p></div>" +
+          "<p>Manage every client’s binder from one sign-in, with read-only access to records, the change history and binder downloads. Volume pricing from 20 clients. Contact KV WebDesign to set it up.</p></div>" +
         '<div class="card stack-sm"><h2>Questions about billing</h2><ul class="plain">' +
           "<li>Payments go through Stripe’s secure checkout. We never see or store card numbers.</li>" +
           "<li>You can change plans or cancel at any time in Manage billing. Stripe prorates the difference and emails every receipt.</li>" +
-          "<li>If you cancel, you can still sign in and download your binders for 12 months. CRA can ask for records for at least six years.</li></ul></div>" +
+          "<li>When a trial or plan ends, nothing new can be added. You can still sign in, read everything and download it for 12 months.</li>" +
+          "<li>Keep your own copy. CRA expects you to keep records for six years after the end of the tax year they relate to.</li></ul></div>" +
         "</section>";
     }
 
@@ -664,7 +688,7 @@
       overviewCard: overviewCard,
       estimate: function () { return allows("estimator") ? calc(gs.est || estDefaults()).total : null; },
       fillEstimate: function (o) { gs.est = Object.assign(estDefaults(), gs.est || {}, o); save(); },
-      planId: planId, limits: limits, allows: allows, upsell: upsell, LIMITS: LIMITS,
+      planName: planName, planBtn: planBtn, use: use, ended: ended, planId: planId, limits: limits, allows: allows, upsell: upsell, LIMITS: LIMITS,
       locked: function (r) { return r === "programs" && !fundingAccess(); },
       paid: function () { return fundingAccess(); }
     };

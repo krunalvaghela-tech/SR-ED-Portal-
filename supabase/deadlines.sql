@@ -30,3 +30,7 @@ create policy checklist_update on public.claim_checklist for update using (publi
 drop trigger if exists claim_checklist_touch on public.claim_checklist;
 create trigger claim_checklist_touch before update on public.claim_checklist
   for each row execute function public.touch_updated_at();
+
+drop trigger if exists claim_checklist_audit on public.claim_checklist;
+create trigger claim_checklist_audit after insert or update or delete on public.claim_checklist
+  for each row execute function public.write_audit();

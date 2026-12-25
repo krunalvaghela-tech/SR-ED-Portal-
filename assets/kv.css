@@ -373,14 +373,6 @@ tbody tr:hover{background:#f8f9fc}
 .pa-flow li::before{content:counter(pa);width:34px;height:34px;border-radius:50%;background:var(--ink);color:var(--accent);display:grid;place-items:center;font:600 15px/1 var(--font);margin-bottom:8px;position:relative;z-index:1}
 .pa-flow li:not(:last-child)::after{content:"";position:absolute;left:34px;right:0;top:16px;height:2px;background:var(--line)}
 @media (max-width:860px){.pa-flow{grid-template-columns:minmax(0,1fr);gap:18px}.pa-flow li{padding:0 0 0 50px;min-height:34px}.pa-flow li::before{position:absolute;left:0;top:0}.pa-flow li:not(:last-child)::after{left:16px;right:auto;top:34px;bottom:-18px;width:2px;height:auto}}
-.cp-print{display:none}
-
-@media print{
-  body.cp-printing>*:not(.cp-print){display:none!important}
-  body.cp-printing{background:#fff}
-  body.cp-printing .cp-print{display:block;color:#000}
-  .cp-print pre{white-space:pre-wrap;margin:0;padding:0;border:0;background:none;color:#000;font:12px/1.6 var(--font)}
-}
 @media (prefers-reduced-motion:no-preference){
   main.enter .kvh-ring .fg{animation:ringDraw 1.2s var(--kv-ease) .3s both}
 }
@@ -740,3 +732,12 @@ main .area .ib-list{gap:16px}
 }
 .gate-card{background:var(--area);border:1px solid #fff;border-radius:20px;box-shadow:var(--lift)}
 @media (max-width:959px){.gate-brand{color:#fff}.gate-card{box-shadow:none}}
+
+/* ---------- week picker, binder and record downloads ---------- */
+.print-frame{position:fixed;right:0;bottom:0;width:1px;height:1px;border:0;opacity:0;pointer-events:none}
+.wk-pick{max-width:420px}
+.bn-files{max-width:560px}
+[data-bn-status]:empty{display:none}
+[aria-invalid="true"]{outline:2px solid var(--bad);outline-offset:1px}
+@media (min-width:900px){.nowrap{white-space:nowrap}}
+.note-l,.ib-hint,.seal-t small,.strip .mono{font-size:14px!important}

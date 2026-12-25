@@ -51,10 +51,10 @@
         return {no: b[0], t: b[1], n: n, note: note};
       });
     }
-    function hours(pid) { return h.state.people.reduce(function (s, p) { return s + N((h.state.hours[p.id] || {})[pid]); }, 0); }
+    function hours(pid, who) { return h.yearHours(pid, who); }      // hours on file for the whole tax year
     function keyPeople(pid) {
-      return h.state.people.filter(function (p) { return N((h.state.hours[p.id] || {})[pid]) > 0; })
-        .sort(function (a, b) { return h.state.hours[b.id][pid] - h.state.hours[a.id][pid]; }).slice(0, 3);
+      return h.state.people.filter(function (p) { return hours(pid, p.id) > 0; })
+        .sort(function (a, b) { return hours(pid, b.id) - hours(pid, a.id); }).slice(0, 3);
     }
 
     /* ---------- equipment: which line each item lands on ---------- */
@@ -63,6 +63,7 @@
       if (e.kind === "land") return {st: "crit", t: "Not eligible", line: "", v: 0, why: "Land, buildings and leasehold interests do not count."};
       if (!has(e.date)) return {st: "warn", t: "Date needed", line: "", v: 0, why: "Add the date you acquired it. Only equipment acquired after December 15, 2024 counts."};
       if (e.kind !== "lease" && e.date <= CUTOFF) return {st: "crit", t: "Too early", line: "", v: 0, why: "It was acquired on or before December 15, 2024, when capital equipment was not eligible."};
+      if (e.kind !== "lease" && e.date > h.yearEnd()) return {st: "warn", t: "A later year", line: "", v: 0, why: "It was acquired after this tax year ended, so it belongs in a later claim."};
       if (use <= 50) return {st: "crit", t: "Not enough SR&ED use", line: "", v: 0, why: "SR&ED must take up more than half of its operating time. At " + use + "% it does not count."};
       if (e.kind === "lease") {
         if (use >= 90) return {st: "good", t: "Counts in full", line: "350", v: cost, why: "A lease used 90% or more for SR&ED. Enter only lease costs for use after December 15, 2024."};
@@ -70,8 +71,14 @@
           {st: "warn", t: "Counts in overhead", line: "", v: 0, why: "Under the traditional method line 355 is zero. Your advisor includes the SR&ED share in overhead instead."};
       }
       if (e.cond === "used") return {st: "warn", t: "No credit", line: "", v: 0, why: "Used equipment does not earn the credit. Your advisor may still be able to deduct its cost."};
+      if (use >= 90 && e.date < h.yearStart()) return {st: "warn", t: "An earlier year", line: "", v: 0, why: "The full cost belongs in the claim for the tax year you acquired it."};
       if (use >= 90) return {st: "good", t: "Counts in full", line: "390", v: cost, why: "New equipment used 90% or more for SR&ED. For a CCPC, the credit on it is 40% refundable."};
-      return {st: "good", t: "Shared use", line: "504", v: cost * 0.25, why: "Used more than half the time for SR&ED, but under 90%. A quarter of the cost counts this year and another quarter can count next year, if the use holds up."};
+      // Shared use: a quarter counts in the first tax year that ends at least 12 months after you got it,
+      // and another quarter in the first that ends at least 24 months after (CRA Shared-Use-Equipment Policy, May 2026).
+      var term = [12, 24].map(function (m) { var need = h.addDays(h.addMonths(e.date, m), -1), y = h.yearEnd(); while (y < need) y = h.addMonths(y, 12); while (h.addMonths(y, -12) >= need) y = h.addMonths(y, -12); return y; });
+      if (term.indexOf(h.yearEnd()) >= 0) return {st: "good", t: "Shared use", line: "504", v: cost * 0.25, why: "Used more than half the time for SR&ED, but under 90%. A quarter of the cost counts this tax year" + (h.yearEnd() === term[0] ? ", and another quarter in the year ending " + h.longDate(term[1]) + " if the use holds up." : ". This is the second and last quarter.")};
+      if (h.yearEnd() < term[0]) return {st: "warn", t: "Shared use, from next year", line: "", v: 0, why: "Used more than half the time for SR&ED, but under 90%. Nothing counts this year. A quarter of the cost counts in the tax year ending " + h.longDate(term[0]) + ", and another quarter in the year ending " + h.longDate(term[1]) + ", if the use holds up."};
+      return {st: "warn", t: "An earlier year", line: "", v: 0, why: "Both quarters of its cost belong in earlier claims."};
     }
     function eqTotals() {
       var t = {350: 0, 355: 0, 390: 0, 504: 0};
@@ -176,7 +183,7 @@
         '<div class="row"><a class="btn alt small" href="#evidence">Add a record</a></div></section>';
       var cost = function (pid, key, name, lab) { return '<td class="r">' + inp("p." + pid + "." + key, row(pid)[key], {type: "number", label: name + ", " + lab}) + "</td>"; };
       var part6 = '<section class="card stack-sm" id="cp-6" tabindex="-1"><h2><span class="soft">Part 6A.</span> Costs by project</h2><p class="hint">Type this tax year’s SR&amp;ED costs for each project. Wages are the SR&amp;ED share only: use the hours in Timesheets to split them. The totals below fill in as you type.</p>' +
-        '<div class="table-wrap cp-table"><table><thead><tr><th>Project (750)</th><th class="r">Wages (752)</th><th class="r">Materials (754)</th><th class="r">Contracts (756)</th><th class="r">Overhead (758)</th><th class="r">Hours this week</th></tr></thead><tbody>' +
+        '<div class="table-wrap cp-table"><table><thead><tr><th>Project (750)</th><th class="r">Wages (752)</th><th class="r">Materials (754)</th><th class="r">Contracts (756)</th><th class="r">Overhead (758)</th><th class="r">Hours this year</th></tr></thead><tbody>' +
         ps.map(function (p) { return "<tr><td><b>" + esc(p.name) + "</b></td>" + cost(p.id, "wages", p.name, "wages") + cost(p.id, "materials", p.name, "materials") + cost(p.id, "contracts", p.name, "contracts") + (T.proxy ? '<td class="r muted">Proxy</td>' : cost(p.id, "overhead", p.name, "overhead")) + '<td class="r num">' + h.fmt(hours(p.id)) + "</td></tr>"; }).join("") +
         '</tbody><tfoot><tr><td>Total</td><td class="r num" data-o="t.wages">' + m(T.t.wages) + '</td><td class="r num" data-o="t.materials">' + m(T.t.materials) + '</td><td class="r num" data-o="t.contracts">' + m(T.t.contracts) + '</td><td class="r num" data-o="t.overhead">' + (T.proxy ? "–" : m(T.t.overhead)) + "</td><td></td></tr></tfoot></table></div></section>";
       var a = function (no, label, key, o) { o = o || {}; o.amt = true; o.out = "L." + key; return show(no, label, m(L[key]), o); };
@@ -193,7 +200,7 @@
           a("340", "Contracts, at arm’s length", 340) + a("345", "Contracts, related companies", 345) + a("350", "Leases used 90% or more for SR&amp;ED", 350, {hint: "From the equipment register"}) + a("355", "Leases used mostly for SR&amp;ED", 355) + a("360", "Overhead, traditional method", 360) + a("370", "Third-party payments", 370) +
           a("380", "Total current spending", 380, {sum: true}) + a("390", "Capital equipment", 390, {hint: "From the equipment register"}) + a("400", "Total SR&amp;ED spending", 400, {sum: true}) + "</div></section>";
       var part4 = '<section class="card stack-sm" id="cp-4" tabindex="-1"><h2><span class="soft">Part 4.</span> Towards the credit</h2><p class="hint">The main adjustments between what you spent and what earns the credit. Your advisor completes the rest, including limits on owners’ salaries and unpaid amounts.</p>' +
-        '<div class="cp-lines nums">' + a("400", "Total SR&amp;ED spending", 400) + a("502", "Add the proxy amount, 55% of wages", 502, {hint: "Zero under the traditional method"}) + a("504", "Add shared-use equipment", 504, {hint: "A quarter of the cost, from the equipment register"}) +
+        '<div class="cp-lines nums">' + a("400", "Total SR&amp;ED spending", 400) + a("502", "Add the proxy amount, 55% of wages", 502, {hint: "Zero under the traditional method"}) + a("504", "Add shared-use equipment", 504, {hint: "A quarter of the cost, in the years it counts"}) +
           a("513", "Less grants and subsidies logged", 513, {hint: '<a href="#funding">Costs and grants</a>. Provincial credits also come off.'}) + a("529", "Less 20% of contracts and third-party payments", 529) + a("345", "Less related-company contracts", 345) +
           a("", "Estimated qualified spending", "q", {sum: true, hint: "Before provincial credits and your advisor’s adjustments. Compare with line 570."}) + '</div><div class="row"><button class="btn alt" type="button" data-kk="est">Use these numbers in the credit illustration</button></div></section>';
       var part9 = '<section class="card stack-sm" id="cp-9" tabindex="-1"><h2><span class="soft">Parts 1 and 9.</span> Contacts and claim preparer</h2><p class="hint">CRA can charge a $1,000 penalty when the claim preparer details are missing or wrong.</p><div class="cp-lines">' +
@@ -265,13 +272,6 @@
       var bad = function () { h.toast("Copy is not available here. Use Print instead.", true); };
       try { navigator.clipboard.writeText(t).then(function () { h.toast(msg); }, bad); } catch (e) { bad(); }
     }
-    function print(t) {
-      var d = document.createElement("div"); d.className = "cp-print"; d.innerHTML = "<pre>" + esc(t) + "</pre>"; document.body.appendChild(d); document.body.classList.add("cp-printing");
-      var end = function () { document.body.classList.remove("cp-printing"); d.remove(); window.removeEventListener("afterprint", end); };
-      window.addEventListener("afterprint", end);
-      try { window.print(); } catch (e) { end(); h.toast("Printing is not available here.", true); }
-      setTimeout(function () { if (d.parentNode) end(); }, 60000);
-    }
 
     /* ---------- page: equipment register ---------- */
     function vEquipment() {
@@ -298,7 +298,7 @@
         (eqOpen && h.canWrite ? form : "") +
         (items ? '<section class="area stack-sm"><h2>Your equipment</h2><ul class="eq-l">' + items + "</ul></section>" : '<div class="card empty stack-sm"><h2>Nothing here yet.</h2><p class="hint">Test chambers, instruments, prototyping machines and computers used for R&amp;D all belong here.</p></div>') +
         '<div class="card stack-sm"><h2>How equipment counts</h2><div class="table-wrap"><table><thead><tr><th>Used for SR&amp;ED</th><th>If you bought it new</th><th>If you leased it</th></tr></thead><tbody>' +
-          "<tr><td><b>90% or more</b></td><td>The full cost, line 390</td><td>The full lease cost, line 350</td></tr><tr><td><b>More than 50%, under 90%</b></td><td>A quarter of the cost this year and a quarter next year, line 504</td><td>Half the lease cost under the proxy method, line 355</td></tr><tr><td><b>50% or less</b></td><td>Does not count</td><td>Does not count</td></tr></tbody></table></div>" +
+          "<tr><td><b>90% or more</b></td><td>The full cost, line 390</td><td>The full lease cost, line 350</td></tr><tr><td><b>More than 50%, under 90%</b></td><td>A quarter of the cost in the first tax year ending at least 12 months after you got it, and a quarter the year after, line 504</td><td>Half the lease cost under the proxy method, line 355</td></tr><tr><td><b>50% or less</b></td><td>Does not count</td><td>Does not count</td></tr></tbody></table></div>" +
           '<p class="hint">Land, buildings and leasehold interests never count. If you later sell the equipment or use it commercially, some of the credit may have to be paid back. Your advisor confirms each item.</p></div></section>';
     }
 
@@ -361,7 +361,7 @@
       else if (k === "t661") h.setTab("t661");
       else if (k === "jump") { var el = document.getElementById(b.getAttribute("data-to")); if (el) { el.scrollIntoView({behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start"}); el.focus({preventScroll: true}); } }
       else if (k === "copy") copy(textOut(), "Claim package copied.");
-      else if (k === "print") print(textOut());
+      else if (k === "print") h.printPackage();
       else if (k === "csv") {
         var a = document.createElement("a"), u = URL.createObjectURL(new Blob([csvOut()], {type: "text/csv;charset=utf-8"}));
         a.href = u; a.download = "sred-claim-package-" + h.yearEnd() + ".csv"; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(u); }, 4000); h.toast("Claim package downloaded.");
@@ -388,7 +388,14 @@
       nav: {package: ["package", "17", "Claim package"], equipment: ["equipment", "18", "Equipment"], approval: ["approval", "19", "Pre-claim approval"]},
       icons: {package: "seal-check", equipment: "test-tube", approval: "shield-check"},
       views: {package: vPackage, equipment: vEquipment, approval: vApproval},
-      status: status, classify: classify, totals: totals, csv: csvOut, text: textOut,
+      // What carries into a new tax year: contacts, project details and equipment. Never last year's costs.
+      nextYear: function (old) {
+        var p = JSON.parse(JSON.stringify(old || {}));
+        Object.keys(p.projects || {}).forEach(function (k) { var c = p.projects[k]; ["wages", "materials", "contracts", "overhead"].forEach(function (x) { delete c[x]; }); if (c.status) c.status = "cont"; });
+        ["specified", "bonus", "transformed", "related", "third", "abroad", "unpaid", "fee", "s31", "prov", "method"].forEach(function (x) { if (p.general) delete p.general[x]; });
+        return p;
+      },
+      status: status, classify: classify, totals: totals, csv: csvOut, text: textOut, rows: rowsOut,
       locked: function (r) { return r === "package" && !h.allows("export"); },
       sample: function () {
         return {

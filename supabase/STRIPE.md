@@ -52,7 +52,7 @@ Copy each link (`https://buy.stripe.com/...`).
 - Copy the **customer portal login link** (`https://billing.stripe.com/p/login/...`).
 
 ## 5. Create the database table
-In Supabase **SQL Editor**, paste all of `supabase/billing.sql` and click **Run**.
+`supabase/billing.sql` creates it. If you followed `SETUP.md`, this is already done.
 
 ## 6. Deploy the webhook function
 1. Supabase > **Edge Functions** > **Deploy a new function** > **Via Editor**.
@@ -96,6 +96,6 @@ live products, live Payment Links, a live restricted key and a live webhook. Rep
 both Supabase secrets with the live ones, and send Claude the live links.
 
 ## Who can do what
-- Only a **company admin** (or KV admin) sees the plan and can pay or manage billing.
-- Nobody can change a plan from the browser. The `billing` table has no write rules,
-  so only the webhook function can update it, and only after Stripe confirms a payment.
+- Only a **company admin** (or KV admin) sees the Membership page and can pay or manage billing.
+- No company user can change a plan from the browser. The webhook function updates it after Stripe
+  confirms a payment, and a KV admin sets the first plan when onboarding a company.

@@ -261,7 +261,7 @@
     function save(d, btn) {
       var finish = function () {
         S.busy = false; justAccepted = true;
-        h.toast("Accepted for " + co() + ". Recorded " + (stampFmt ? stampFmt.format(new Date()) : "") + ".");
+        h.toast("Accepted for " + co().replace(/\.$/, "") + ". Recorded " + (stampFmt ? stampFmt.format(new Date()) : "") + ".");
         h.render(true);
         if (h.afterUnlock) h.afterUnlock();
       };

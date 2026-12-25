@@ -12,14 +12,24 @@ Supabase's free tier is enough to start.
 3. Wait about two minutes for the project to start.
 
 ## 2. Create the database
-1. In the project, open **SQL Editor** > **New query**.
-2. Paste all of `supabase/schema.sql` and click **Run**.
-3. It should finish with "Success. No rows returned".
-4. Then open a new query, paste all of `supabase/deadlines.sql` and click **Run**. It adds each company’s year end and the claim-strength checklist.
-5. Then run `supabase/company.sql`. It adds the company profile and enforces each membership’s limits (projects and people).
-6. Then run `supabase/terms.sql` (terms of use acceptance; records stay locked until a company accepts) and `supabase/records.sql` (written records and the email inbox).
-7. Then run `supabase/claim_package.sql` (claim package, equipment register and pre-claim drafts).
-   Also run `supabase/project_photos.sql` so companies can add a photo to each project.
+In the project, open **SQL Editor** > **New query**. Run each file below in this order: open it,
+paste all of it, click **Run**, and wait for "Success. No rows returned" before the next one.
+The order matters, because later files build on earlier ones. Every file is safe to run again.
+
+1. `supabase/schema.sql`: companies, people, projects, records, hours and the security rules
+2. `supabase/billing.sql`: each company’s plan and 14-day trial
+3. `supabase/deadlines.sql`: year end and the claim-strength checklist
+4. `supabase/company.sql`: company profile and plan limits
+5. `supabase/terms.sql`: terms of use; records stay locked until a company accepts
+6. `supabase/records.sql`: written records and the email inbox
+7. `supabase/claim_package.sql`: claim package, equipment register and pre-claim drafts
+8. `supabase/project_photos.sql`: a photo for each project
+9. `supabase/funding_guides.sql`: the table for the member-only funding guides
+
+Then run KV’s private `funding_guides_seed.sql`. It holds the paid guide content, is kept outside
+this public repository, and must never be added to it.
+
+If you ran an older copy of these files, run all nine again in the same order.
 
 ## 3. Turn on email sign-in
 1. **Authentication** > **Sign In / Providers** > **Email**: make sure it is enabled.
@@ -51,10 +61,14 @@ update public.profiles set is_kv_admin = true where email = 'you@example.com';
 | KV admin | Every company | Everything, creates companies |
 | Company admin | Own company | Everything in own company, invites members |
 | Staff | Own company | Files records, logs hours, edits projects |
-| Advisor | Assigned companies | Nothing (read-only), sees the audit log |
+| Advisor | Assigned companies | Nothing (read-only), sees the change history |
 
 Evidence is locked once filed: the database sets its timestamp and refuses edits
-or deletes. Every change to company data is written to an append-only audit log.
+or deletes. Every change to company data is written to an append-only log, shown on the
+**Change history** page to company admins, advisors and KV admins.
+
+When a trial or plan ends, members can still sign in, read and download everything, but the
+database refuses anything new until a plan is chosen. A late payment does not lock anyone out.
 
 ## Memberships
 To charge companies for the portal, follow `STRIPE.md` after finishing this file.

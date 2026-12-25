@@ -148,7 +148,7 @@
       ]},
       {id: "cap", t: "Leases and capital equipment", why: "New equipment acquired after December 15, 2024 and used 90% or more for SR&ED.", none: true, items: [
         {k: "cap_agree", w: 2, t: "Purchase or lease agreements, with dates", h: "Showing the equipment was acquired after December 15, 2024.", go: "funding"},
-        {k: "cap_use", w: 1, t: "How much of its use is SR&ED", h: "A usage log per item. 90% or more counts in full; over 50% earns the shared-use credit.", go: "evidence"},
+        {k: "cap_use", w: 1, t: "How much of its use is SR&ED", h: "A usage log per item. 90% or more counts in full; over 50% earns the smaller shared-use credit.", go: "evidence"},
         {k: "cap_new", w: 1, t: "Confirmation it was not used before", h: "Used equipment earns no credit.", go: "funding"}
       ]},
       {id: "fund", t: "Grants and other assistance", why: "Grants come off the claim. Missing one can mean paying credits back.", items: [
